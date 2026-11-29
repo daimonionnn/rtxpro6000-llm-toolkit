@@ -18,8 +18,9 @@ since); compare within a table.
 
 | If you want | Use | Why |
 |---|---|---|
-| The default: near-full quality at high speed | [`qwen3.8-flash-next-strata-q8-vision-256k`](qwen3.8-flash-next/strata/README.md#upgrade-to-0210-2026-11-03) | Q8_0 on Strata 0.2.10 with MTP: 161 prose / 188 code / 133 Slovak tok/s, ~7,100 tok/s cold prefill up to 120K and 6,700 at 233K, image input, 256K (also 128K); GSM8K 97.0 %, MMLU-Pro 78.5 %, 457 of 542 code tests. ~37 GiB of pinned RAM. |
-| The best answers, at a lower speed | [`deepseek-v4.1-flash-strata-ud-q8kxl-128k`](deepseek-v4.1-flash/README.md#strata-ud-q8_k_xl) | DeepSeek's own MXFP4 experts: the best Slovak measured, GSM8K 98.3 %, MMLU-Pro 81.0 %; ~29 tok/s warm, ~1,300 tok/s prefill at 30K (Strata 0.2.10), up to 512K, images. Needs ~224 GB of RAM. For coding sessions and complex tasks, not for an agent making many quick calls. |
+| The default (since 2026-11-29): DeepSeek quality at Qwen-like speed | [`deepseek-v4.1-flash-basalt-ud-iq2xxs-vision-256k`](deepseek-v4.1-flash/README.md#basalt-ud-iq2_xxs) | DeepSeek-V4.1-Flash on Basalt, official UD-IQ2_XXS pack: 122 prose / 125 code / 88 Slovak tok/s from the first request, ~3,800 tok/s prefill at 30K and 4,700 at 185K, images, 256K (also 128K); Slovak level with UD-Q8_K_XL on two graders (83.0 vs 80.2), GSM8K 98.3 %, MMLU-Pro 83.5 %, HumanEval+ 0.884. ~163 GiB of RAM. API request monitor always on. |
+| The fastest, near-full quality (the default until 2026-11-29) | [`qwen3.8-flash-next-strata-q8-vision-256k`](qwen3.8-flash-next/strata/README.md#upgrade-to-0210-2026-11-03) | Q8_0 on Strata 0.2.10 with MTP: 161 prose / 188 code / 133 Slovak tok/s, ~7,100 tok/s cold prefill up to 120K and 6,700 at 233K, image input, 256K (also 128K); GSM8K 97.0 %, MMLU-Pro 78.5 %, 457 of 542 code tests. ~37 GiB of pinned RAM. |
+| The best answers, at a lower speed | [`deepseek-v4.1-flash-strata-ud-q8kxl-128k`](deepseek-v4.1-flash/README.md#strata-ud-q8_k_xl) | DeepSeek's own MXFP4 experts: the best Slovak measured, GSM8K 98.3 %, MMLU-Pro 81.7 %; ~29 tok/s warm, ~1,300 tok/s prefill at 30K (Strata 0.2.10), up to 512K, images. Needs ~224 GB of RAM. For coding sessions and complex tasks, not for an agent making many quick calls. |
 | DeepSeek, faster and smaller | [`deepseek-v4.1-flash-strata-ist-iq2xs-128k`](deepseek-v4.1-flash/README.md#ista-daslab-iq2_xs-225-bpw) | ISTA-DASLab's official 2.25 bpw set: 40–59 tok/s, 2,118 tok/s prefill at 30K, Slovak 84 on one sheet, about nine points below UD-Q8_K_XL with two graders, up to 256K, images; ~140 GB of RAM. |
 | The fastest prefill, the largest Qwen3.8 context | `qwen3.8-flash-next-sglang-nvfp4-ram-pennyroyal-512k` | 2.6 s at 32K, 9.7 s at 128K; 524K window, 831K-token KV pool, 235–254 tok/s; prefix cache survives restarts with HiCache. Depends on one person's fork and applies YaRN to every prompt. |
 | Fast and conservative | `qwen3.8-flash-next-sglang-nvfp4-ram-256k` (or `-official` for no local build) | 236–260 tok/s, 262K window, plain Docker |
@@ -67,19 +68,27 @@ On 0.2.7 (2026-10-30): 4.96 / 18.7 s, 151 / 169 / 121 tok/s.
 ## DeepSeek-V4.1-Flash-1017
 
 552B MoE (16B active for output) with a ~190B-parameter Engram table; 128K context,
-DSpark on for Strata, warm decode means. [Details](deepseek-v4.1-flash/README.md).
+DSpark on for Strata and Basalt, warm decode means. [Details](deepseek-v4.1-flash/README.md).
 
 | Profile | Engine, experts | Decode | Prefill, cold ~30K | Host RAM | Slovak |
 |---|---|---|---:|---:|---:|
 | `strata-ud-q8kxl-128k` | Strata 0.2.10, UD-Q8_K_XL (original MXFP4) | ~27–29 tok/s | ~1,310 tok/s | ~224 GB | **86.5**¹ |
-| `strata-ist-iq2xs-128k` | Strata 0.2.7, ISTA-DASLab IQ2_XS 2.25 bpw | 40–59 tok/s | **2,118 tok/s** | ~140 GB | 84¹ |
-| `xolotl-xq-v2-128k` | Xolotl, XQ v2 (PTQ1_0 / Q2_0 / Q3_K) | **60–68 tok/s** (Slovak ~40) | 668 tok/s | 72 GiB arena | 77¹ |
+| `strata-ist-iq2xs-128k` | Strata 0.2.7, ISTA-DASLab IQ2_XS 2.25 bpw | 40–59 tok/s | 2,118 tok/s | ~140 GB | 84¹ |
+| `basalt-ud-iq2xxs-128k` | Basalt 0.6.0, Unsloth UD-IQ2_XXS | **122–134 tok/s** (Slovak ~90) | **3,830 tok/s** | ~163 GiB | 83.0³ |
+| `xolotl-xq-v2-128k`² | Xolotl, XQ v2 (PTQ1_0 / Q2_0 / Q3_K) | 60–68 tok/s (Slovak ~40) | 668 tok/s | 72 GiB arena | 77¹ |
 | `llamacpp-ud-q3kxl-128k`² | llama.cpp PR, UD-Q3_K_XL | 12.9–13.0 tok/s | 443 tok/s | ~195 GB | 86¹ |
 | `ik-mxfp4-128k`² | ik_llama.cpp, original MXFP4 | not measured | not measured | ~217 GB | 81¹ |
 
 Profile ids drop the `deepseek-v4.1-flash-` prefix. Strata also has 256K, 512K (UD-Q8_K_XL)
 and vision variants of both. ¹ One grader on the 2026-10-27/28 sheets (the 2.25 bpw set on
 a second sheet with the same rubric). ² Checkpoint no longer on disk; figures as measured.
+On 2026-11-28/29 Basalt and the two Strata profiles were re-timed side by side
+(500 W, Strata 0.2.10): Basalt 122 / 125 / 88 tok/s prose / code / Slovak against 52 / 73 / 63
+for IQ2_XS and 31 / 33 / 31 for UD-Q8_K_XL, prefill at 111K 4,616 against 2,462 and 2,166 tok/s
+([Basalt UD-IQ2_XXS](deepseek-v4.1-flash/README.md#basalt-ud-iq2_xxs)).
+³ Two graders, three sets, on a 2026-11-29 sheet where UD-Q8_K_XL scores 80.2 and IQ2_XS 73.3
+(different scale from ¹); the lead over UD-Q8_K_XL is one prompt, so treat the two as level
+([Slovak on Basalt](deepseek-v4.1-flash/README.md#slovak-on-basalt)).
 
 On llama.cpp DeepSeek decodes about 11× slower than Qwen3.8 on Strata, bounded by reading
 ~5 GB of experts from dual-channel DDR5 per token; on Strata about 5× (UD-Q8_K_XL) and 3×
@@ -141,15 +150,18 @@ The same seeded questions and EvalPlus tasks for every setup, thinking off.
 
 | | GSM8K (300) | MMLU-Pro (600) | HumanEval / + (164) | MBPP / + (378) |
 |---|---:|---:|---:|---:|
-| DeepSeek-V4.1 UD-Q8_K_XL, Strata 0.2.7 | **98.3 %** | **81.0 %** | 0.963 / 0.896 | not finished |
+| DeepSeek-V4.1 UD-Q8_K_XL, Strata 0.2.7 | **98.3 %** | 81.7 % | 0.963 / 0.896 | not finished |
+| DeepSeek-V4.1 UD-IQ2_XXS, Basalt 0.6.0 | **98.3 %** | **83.5 %** | 0.951 / 0.884 | not run |
 | Qwen3.8 Q8_0, Strata 0.1.41 | 97.0 % | 78.5 % | 0.970 / 0.951 | 0.931 / 0.796 |
 | Qwen3.8 abliterated Q8_0, Strata | 96.7 % | 80.2 % | 0.976 / 0.951 | 0.934 / 0.791 |
 | Qwen3.8 uncensored AWQ g32, vLLM | — | — | **0.988 / 0.970** | **0.942** / 0.799 |
 | Qwen3.6-27B BF16, SGLang | — | — | 0.976 / 0.927 | 0.931 / 0.778 |
 | Qwen3.8-27B BF16, SGLang | — | — | 0.970 / 0.933 | 0.910 / 0.780 |
 
-Only DeepSeek's MMLU-Pro lead over the original Qwen3.8 Q8_0 approaches significance
-(McNemar p = 0.058). These short, single-function code tasks with thinking off do not
+DeepSeek's MMLU-Pro lead over the original Qwen3.8 Q8_0 is significant (McNemar p = 0.011
+for UD-Q8_K_XL, p < 0.001 for Basalt; MMLU-Pro re-scored on 2026-11-29 after a parser fix, see
+[quality checks](deepseek-v4.1-flash/README.md#quality-checks-ud-q8_k_xl-on-strata)); Basalt and
+UD-Q8_K_XL are level (p = 0.099). These short, single-function code tasks with thinking off do not
 reflect published agentic coding results, where DeepSeek-V4.1-Flash-1017 leads
 ([README](README.md#results)). Code details and the per-task tests:
 [Qwen3.8](qwen3.8-flash-next/docs/results.md#code-humaneval-and-mbpp),
@@ -157,7 +169,8 @@ reflect published agentic coding results, where DeepSeek-V4.1-Flash-1017 leads
 
 ## Not measured yet
 
-- DeepSeek: MBPP+ for UD-Q8_K_XL; GSM8K / MMLU-Pro / EvalPlus for the 2.25 bpw set.
+- DeepSeek: MBPP+ for UD-Q8_K_XL and Basalt; GSM8K / MMLU-Pro / EvalPlus for the 2.25 bpw set;
+  Basalt on Qwen3.8-Flash-Next.
 - Qwen3.8 Strata 0.2.7: GSM8K / MMLU-Pro / EvalPlus (the last scored runs used
   0.1.41–0.1.44.1). Its Slovak was re-checked on 2026-11-03: level with ik_llama.cpp on the
   same Q8_0 weights ([NON-ENGLISH.md](qwen3.8-flash-next/strata/NON-ENGLISH.md#strata-027-against-ik_llamacpp-2026-11-03)).

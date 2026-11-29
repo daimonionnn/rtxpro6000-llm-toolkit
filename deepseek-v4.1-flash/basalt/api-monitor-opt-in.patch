@@ -1,0 +1,52 @@
+diff --git a/serve/handler.py b/serve/handler.py
+index f0a16446..f4d3a48b 100644
+--- a/serve/handler.py
++++ b/serve/handler.py
+@@ -33,7 +33,7 @@ from serve.api.responses import ResponsesError
+ from serve.prompt import CTX_SLACK, PromptText, primed
+ from serve.security import host_allowed, host_names_for, key_matches, origin_allowed, peer_of, remote_reason
+ from serve.live import AnswerNowRefused
+-from serve.monitor import clear as clear_monitor, gather
++from serve.monitor import ENABLED as MONITOR_ON, clear as clear_monitor, gather
+ from serve.router import Router
+ from serve.service import LOG_FIRST_LINES, LOG_MAX_LINES, QUEUE_BEAT_S, Service, _debug_req
+ from serve.api.structured import anthropic_format, check_format
+@@ -421,6 +421,8 @@ def make_handler(target: Service | Router):
+                 self.end_headers()
+                 self.wfile.write(body)
+                 return
++            if path in ("/api-monitor", "/api/monitor") and not MONITOR_ON:
++                return self._json(404, {"error": {"message": "the API monitor is off (BASALT_API_MONITOR=1 turns it on)"}})
+             if path == "/api-monitor":                      # the page is inert without the data, so it needs no key
+                 body = (ROOT / "serve" / "web" / "monitor.html").read_bytes()
+                 self.send_response(200)
+diff --git a/serve/monitor.py b/serve/monitor.py
+index c1287a03..0f1aa9d0 100644
+--- a/serve/monitor.py
++++ b/serve/monitor.py
+@@ -7,11 +7,15 @@ are one call each, so a server update touches at most those few lines. The page
+ from __future__ import annotations
+ 
+ import json
++import os
+ import threading
+ import time
+ import uuid
+ from collections import deque
+ 
++# Off unless BASALT_API_MONITOR=1: the records hold every prompt and answer, and /api/monitor has no key
++# unless the server has one (patch from rtxpro6000-llm-toolkit, deepseek-v4.1-flash/basalt/).
++ENABLED = os.environ.get("BASALT_API_MONITOR") == "1"
+ RECORDS = 100                  # requests kept in memory, per model
+ CHARS = 131072                 # per field (input, output, reasoning, response, each tool call's arguments)
+ TOOLS = 128                    # offered tools kept per request
+@@ -90,6 +94,9 @@ class Monitor:
+ 
+     # ------------------------------------------------------------------ lifecycle
+     def begin(self, path: str, req: dict):
++        if not ENABLED:
++            self.trace.record = None                    # capture(), json() and finish() then do nothing
++            return None
+         try:
+             raw = json.dumps(req, ensure_ascii=False, indent=2)
+         except (TypeError, ValueError):

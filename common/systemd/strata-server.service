@@ -1,13 +1,20 @@
 [Unit]
-Description=RTX PRO 6000 toolkit default model (Strata Q8 vision 128K)
+Description=RTX PRO 6000 toolkit default model (scripts/start.sh; DeepSeek-V4.1-Flash on Basalt since 2026-11-29)
 After=network-online.target
 StartLimitIntervalSec=600
 StartLimitBurst=3
 
 [Service]
-Type=simple
+# The default launcher returns once the server is loaded (it runs in its own scope), so the unit
+# stays active after it and stops through scripts/stop.sh. A foreground default (the Qwen3.8
+# Strata profiles) needs Type=simple and no ExecStop instead.
+Type=oneshot
+RemainAfterExit=yes
+# the first start after a boot reads the 285 GB pack from the SSD
+TimeoutStartSec=1800
 WorkingDirectory=%h/development/rtxpro6000-llm-toolkit
 ExecStart=%h/development/rtxpro6000-llm-toolkit/scripts/start.sh --host 0.0.0.0
+ExecStop=%h/development/rtxpro6000-llm-toolkit/scripts/stop.sh
 Environment=PYTHONUNBUFFERED=1
 Environment=PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 Restart=on-failure

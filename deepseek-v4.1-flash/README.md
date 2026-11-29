@@ -8,16 +8,28 @@ the Engram fit in 96 GB of VRAM: the profiles here keep the shared weights and t
 experts of the last layers on the GPU, the experts of the first layers in RAM, and
 read the Engram from the SSD.
 
+**The project default since 2026-11-29 is `deepseek-v4.1-flash-basalt-ud-iq2xxs-vision-256k`**
+(`scripts/start.sh`, also started at boot): DeepSeek on [Basalt](#basalt-ud-iq2_xxs) with the
+official UD-IQ2_XXS pack, 122 prose / 125 code / 88 Slovak tok/s, ~3,800 tok/s prefill at 30K,
+every expert in VRAM or RAM (~163 GiB), images, 256K. On Slovak (two graders), GSM8K,
+MMLU-Pro and HumanEval+ it is level with Strata's UD-Q8_K_XL, which decodes four times slower.
+
+```bash
+scripts/start.sh                       # the default, on 0.0.0.0 (LAN)
+HOST=0.0.0.0 scripts/start-deepseek-v4.1-flash-basalt-ud-iq2xxs-vision-256k.sh   # the same profile directly
+```
+
 | Profile | Engine | Experts | Decode | Slovak blind score |
 |---|---|---|---:|---:|
-| `deepseek-v4.1-flash-llamacpp-ud-q3kxl-128k`⁴ | llama.cpp PR #30817 | Unsloth UD-Q3_K_XL | **12.9–13.0 tok/s** | **83 / 84.5** |
+| **`deepseek-v4.1-flash-basalt-ud-iq2xxs-vision-256k`** (the project default; + `-vision-128k`, `-128k`, `-256k`) | Basalt 0.6.0 | Unsloth UD-IQ2_XXS (official Basalt pack) | **122–134 tok/s** with DSpark (Slovak ~90) | 83.0⁶ |
+| `deepseek-v4.1-flash-llamacpp-ud-q3kxl-128k`⁴ | llama.cpp PR #30817 | Unsloth UD-Q3_K_XL | 12.9–13.0 tok/s | **83 / 84.5** |
 | `deepseek-v4.1-flash-ik-mxfp4-128k`⁴ | ik_llama.cpp `main` | original MXFP4 | not yet measured¹ | 75 / 79.5 |
-| `deepseek-v4.1-flash-xolotl-xq-v2-128k` | Xolotl (`ds41_generate`) | IndrasMirror XQ v2, PTQ1_0 / Q2_0 / Q3_K | **60–68 tok/s** (Slovak ~40) | 78² |
+| `deepseek-v4.1-flash-xolotl-xq-v2-128k`⁴ | Xolotl (`ds41_generate`) | IndrasMirror XQ v2, PTQ1_0 / Q2_0 / Q3_K | 60–68 tok/s (Slovak ~40) | 78² |
 | `deepseek-v4.1-flash-xolotl-xq-v2-vision-128k` | the same + image input | | the same | |
 | `deepseek-v4.1-flash-strata-ud-q8kxl-128k` | Strata `strata-dsv41` 0.2.10 | Unsloth UD-Q8_K_XL (original MXFP4) | ~29 tok/s with DSpark (Slovak, English, code)³ | 86.5⁵ |
 | `deepseek-v4.1-flash-strata-ud-q8kxl-256k`, `-512k` | the same, 256K / 512K context | | ~19–22 tok/s at ~200K context | |
 | `deepseek-v4.1-flash-strata-ud-q8kxl-vision-128k`, `-vision-256k`, `-vision-512k` | the same + image input (engine's own tower) | | the same | |
-| `deepseek-v4.1-flash-strata-ist-iq2xs-128k` (+ `-256k`, `-vision`, `-vision-256k`) | Strata `strata-dsv41` 0.2.7 | ISTA-DASLab IQ2_XS, 2.25 bpw (official) | **40–59 tok/s** with DSpark | 84⁵ |
+| `deepseek-v4.1-flash-strata-ist-iq2xs-128k` (+ `-256k`, `-vision`, `-vision-256k`) | Strata `strata-dsv41` 0.2.7 | ISTA-DASLab IQ2_XS, 2.25 bpw (official) | 40–59 tok/s with DSpark | 84⁵ |
 
 ¹ Its first speed runs were in the desktop's power-saver mode and were discarded;
 expect it to be slower than UD-Q3_K_XL in proportion to its larger experts.
@@ -34,10 +46,16 @@ sheet with two graders and sampled answers as well (2026-11-03) keeps the order 
 gap: UD-Q8_K_XL 78.5, IQ2_XS 69.3, Xolotl 70.5 on a different scale; see
 [Slovak, two graders](#slovak-two-graders-2026-11-03).
 
-⁴ Checkpoint not on disk: the ik MXFP4 GGUF was removed earlier, and the UD-Q3_K_XL
-shards were deleted on 2026-10-27 to make room; the Strata UD-Q8_K_XL profile takes the
-place of both. The launchers and the results below are kept; download the checkpoint
-again ([Checkpoints](#checkpoints)) to run either profile.
+⁴ Checkpoint not on disk: the ik MXFP4 GGUF was removed earlier, the UD-Q3_K_XL
+shards were deleted on 2026-10-27 to make room (the Strata UD-Q8_K_XL profile takes the
+place of both), and the Xolotl XQ v2 set (`models/V41-XQ-1017`) on 2026-11-28 to make room
+for the Basalt pack; the original checkpoint's Engram shards that Xolotl also reads are still
+in `models/DeepSeek-V4.1-Flash-1017-orig`. The launchers and the results below are kept;
+download the checkpoint again ([Checkpoints](#checkpoints), [Xolotl XQ v2](#xolotl-xq-v2)) to
+run these profiles.
+
+⁶ Two graders, three sets, on the 2026-11-29 sheet, where UD-Q8_K_XL scores 80.2 and IQ2_XS 73.3; see
+[Slovak on Basalt](#slovak-on-basalt). Its lead over UD-Q8_K_XL is one prompt.
 
 The llama.cpp profiles are much slower than the Qwen3.8 Strata profiles (~140 tok/s)
 and write the best Slovak measured on this machine; see [results](#results). The Xolotl
@@ -649,21 +667,228 @@ cp data/dsv41/profile-2.25.bin packs/dsv41-ist225-engram-iq4nl/expert-profile.bi
 shard, as Strata's setup does. `serve.sh ist-iq2xs-e8` runs the MXFP8 Engram pack
 (`--engram` pointed at UD-Q8_K_XL's shard 8) if it is built.
 
+## Basalt UD-IQ2_XXS
+
+[Basalt](https://github.com/jesdga95/basalt) (MIT) is a Strata fork for Blackwell (sm_120)
+with its own DeepSeek-V4.1 engine, DSpark drafting and image input inside the engine. It
+reads one self-contained `.basalt` file: the official
+[UD-IQ2_XXS pack](https://huggingface.co/jesdga/DeepSeek-V4.1-Flash-1017-Basalt) (285.5 GB)
+holds Unsloth's UD-IQ2_XXS experts as published (no requantization), the IQ4_NL Engram table,
+the BF16 vision projector, the tokenizer and the Q8_0 DSpark drafter. Basalt's own wikitext
+KLD against BF16: 0.241, same top-1 85.15 % (UD-IQ1_M 0.278 / 83.88 %).
+
+```bash
+HOST=0.0.0.0 scripts/start-deepseek-v4.1-flash-basalt-ud-iq2xxs-vision-128k.sh   # ready in ~40 s
+HOST=0.0.0.0 scripts/start-deepseek-v4.1-flash-basalt-ud-iq2xxs-vision-256k.sh
+HOST=0.0.0.0 scripts/start-deepseek-v4.1-flash-basalt-ud-iq2xxs-128k.sh          # without image input
+HOST=0.0.0.0 scripts/start-deepseek-v4.1-flash-basalt-ud-iq2xxs-256k.sh
+```
+
+[serve.sh](basalt/serve.sh) writes `logs/<profile>-config.json` (Basalt's version 2 config)
+and runs `bin/basalt serve` in its own process group, on 4 P-cores and the 16 E-cores with 19 CPU
+workers (`CPUSET=0-3,8-23`, `POOL_WORKERS=19`: as fast as all cores, ~30 W less; see the
+[core table](#speed-against-strata-2026-11-2829)). `CTX`, `KV`, `SPEC`, `POOL_WORKERS`,
+`CPUSET` (`all` = no pinning) and `EXTRA_ARGS` override its defaults. Like the Strata profiles it allows the chat
+UI's origin, clamps oversized `max_tokens` (`fit-max-tokens`) and shares `native/stop.sh`
+and the pid file with the other DeepSeek profiles. Basalt's own web page with a stats view
+is at `http://HOST:PORT/`; the engine log goes to `~/.cache/basalt/<hash>/engine.log`.
+
+Basalt's API request monitor (`/api-monitor`, data at `/api/monitor`: the last 100 requests'
+input, answer, reasoning and tool calls, in memory) is always on and has no switch; without an
+API key, and with `HOST=0.0.0.0`, anyone on the network can read it. It costs no measurable speed
+(the figures below were measured with it on). [api-monitor-opt-in.patch](basalt/api-monitor-opt-in.patch)
+makes it opt-in (`BASALT_API_MONITOR=1`, 404 otherwise), as Strata's `API_MONITOR`; it is **not
+applied yet**: `git -C vendor-basalt apply ../deepseek-v4.1-flash/basalt/api-monitor-opt-in.patch`,
+then restart the server.
+
+The vision profiles use `--vision dynamic`: the encoder runs inside the engine and holds no
+VRAM at rest (a picture borrows expert slots and gives them back), so they cost nothing
+against the plain ones. Image input works (see the 256K check under Speed).
+
+### Memory
+
+Every expert fits in RAM, none is read from the SSD: the start log reads `expert homes of 384
+per layer: main card 0, second card 0, RAM 384, file 0; main card copies 219`, a VRAM
+expert tier of 83.3 GiB (219 of 384 experts per layer, 57 %) and 146 GiB of experts in
+page-locked RAM. The Engram is read from the pack by row (`--ple-io direct`). With the
+server loaded `free` shows 163 GiB in use (Strata: 233 GiB for UD-Q8_K_XL, 143 GiB for
+IQ2_XS). It loads in 35–46 s.
+
+### Speed against Strata (2026-11-28/29)
+
+All three profiles on the same day, one fresh start each, GPU power limit 500 W, DDR5-6400,
+the vision 128K launchers, DSpark on, `bench/compare_decode.py` (512 tokens, greedy,
+thinking off) and `bench/prefill.py` (cold prompts). Decode is rounds 1 / 2 / 3, tok/s:
+
+| | Prose | Python | Slovak | Prefill 3.8K / 30K / 111K | Load | RAM used |
+|---|---:|---:|---:|---:|---:|---:|
+| Basalt 0.6.0, UD-IQ2_XXS | **122 / 124 / 122** | **134 / 125 / 125** | **92 / 89 / 88** | **2,010 / 3,830 / 4,616** | 35 s | 163 GiB |
+| Strata 0.2.10, IQ2_XS 2.25 bpw | 43 / 58 / 52 | 49 / 61 / 73 | 48 / 56 / 63 | 731 / 1,449 / 2,462 | 50 s | 143 GiB |
+| Strata 0.2.10, UD-Q8_K_XL | 20 / 32 / 31 | 24 / 36 / 33 | 25 / 29 / 31 | 520 / 1,283 / 2,166 | 70 s | 233 GiB |
+
+- Against the 2-bit Strata profile Basalt decodes 1.4–2.8× faster (third round: 2.3× prose,
+  1.7× code, 1.4× Slovak) and reads prompts 1.9–2.7× faster; against UD-Q8_K_XL about 4×
+  in decode and 2.1–3.9× in prefill.
+- Basalt is at full speed from the first request; Strata needs two or three rounds to warm
+  its hot-expert profile.
+- Slovak is the slowest of the three because DSpark drafts it worse: the server's `done`
+  lines show 1.2 tokens per window for Slovak against 2.0–2.4 for English and code.
+- The CPU cores matter little once enough threads read the RAM experts. Basalt's workers are
+  not pinned, so `CPUSET` (taskset) chooses the cores and `POOL_WORKERS` their number; the engine's
+  host loop spins on a core of its own, so a set of N cores takes N − 1 workers. Ten fresh starts on
+  2026-11-29 in the `performance` power profile, decode the mean of three rounds, CPU package power
+  from RAPL during decode:
+
+  | Cores (`CPUSET`) | Workers | Prose | Python | Slovak | CPU W | GPU W |
+  |---|---:|---:|---:|---:|---:|---:|
+  | Basalt's choice (all 24) | 15 | 120.7 | **134.9** | 86.2 | 190 | 403 |
+  | all 24 (0-23) | 23 | 119.6 | 123.0 | 87.1 | 210 | 403 |
+  | 8 P + 15 E (0-7, 9-23) | 22 | 120.2 | 128.0 | **92.7** | 213 | 398 |
+  | 7 P + 16 E (0-6, 8-23) | 22 | 120.6 | 127.3 | 89.5 | 201 | 405 |
+  | 6 P + 16 E (0-5, 8-23) | 21 | 120.5 | 127.4 | 89.5 | 186 | 397 |
+  | **4 P + 16 E (0-3, 8-23)** | 19 | **123.2** | 127.3 | 90.8 | **160** | 403 |
+  | Basalt's cores, fewer workers | 12 | 117.8 | 131.5 | 87.8 | 183 | 400 |
+  | Basalt's cores, fewer workers | 10 | 115.5 | 124.8 | 86.8 | 172 | 395 |
+  | 4 P + 4 E (0-3, 8-11) | 7 | 101.8 | 110.8 | 79.2 | 108 | 367 |
+  | 8 P (0-7) | 8 | 92.8 | 89.9 | 74.7 | 145 | 360 |
+
+  - From 10 workers up decode stays within about 5 % (prose 115–123, code 123–135, Slovak 86–93
+    tok/s, single answers 118–144); the extra cores only cost power. Single starts, so differences
+    of a few tok/s are noise.
+  - 4 P + 16 E is as fast as Basalt's choice for 30 W less CPU power: the E-cores, already at their
+    4.7 GHz maximum, read RAM as well as the P-cores, and four fewer P-cores draw less. 4 P + 4 E
+    is 8–18 % slower for 82 W less.
+  - The 8 P row is a bad setup, not a P-core result: eight workers plus the spinning host loop on
+    eight cores. Its rounds scatter (73–109 prose) and it is slower than 4 P + 4 E with one worker
+    fewer.
+  - Frequency does not help: during decode with Basalt's choice the P-cores run at 5.17–5.40 GHz
+    (maximum 5.4–5.5) and the E-cores at 4.70 GHz (their maximum), so fewer cores gain at most a
+    few percent of clock and lose RAM throughput.
+  - Prefill is the same everywhere (3,776–3,822 tok/s at 30K, 4,570–4,639 at 111K, CPU 53–68 W,
+    GPU ~437 W): the GPU reads the prompts. Idle the CPU package draws 13–14 W.
+  - Since 2026-11-29 the launchers default to 4 P + 16 E (`CPUSET=0-3,8-23`, `POOL_WORKERS=19`).
+    `CPUSET=all POOL_WORKERS=` restores Basalt's own choice; `CPUSET=0-3,8-11 POOL_WORKERS=7`
+    is the low-power setting. The speed figures above this table (122 / 125 / 88 tok/s) were
+    measured with Basalt's choice.
+- `performance` against `balanced`: Basalt's own choice decoded 120.7 / 134.9 / 86.2 tok/s in
+  `performance` and 122.9 / 127.8 / 89.8 in `balanced`, the same within the spread, so the
+  Strata figures above (taken in `balanced`) stay comparable.
+- The 4K "cold" prefill includes each server's first-request warmup.
+
+Raw results: `logs/basalt-comparison/*.txt`, full responses `logs/strata-comparison/ds41-*-1128.json`
+and `ds41-basalt-*-1129.json`.
+
+### Slovak on Basalt
+
+Blind sheet of 2026-11-29: Basalt's greedy set and two sampled sets (temperature 1.0, top_p 1.0,
+seeds 1 and 2) beside the seven sets of the [2026-11-03 sheet](#slovak-two-graders-2026-11-03)
+(Strata 0.2.7, collected then), ten answers per prompt shuffled per prompt, graded by two
+independent graders with the same 0–10 rubric who saw only the sheet. Totals over the ten
+prompts, 0–100:
+
+| Set | Grader 1 | Grader 2 | Mean |
+|---|---:|---:|---:|
+| Basalt UD-IQ2_XXS, greedy | 83 | 84 | **83.5** |
+| Basalt UD-IQ2_XXS, seed 1 | 81 | 83 | 82.0 |
+| Basalt UD-IQ2_XXS, seed 2 | 83 | 84 | **83.5** |
+| Strata UD-Q8_K_XL, greedy | 83 | 82 | 82.5 |
+| Strata UD-Q8_K_XL, seed 1 | 75 | 76 | 75.5 |
+| Strata UD-Q8_K_XL, seed 2 | 82 | 83 | 82.5 |
+| Strata IQ2_XS, greedy | 74 | 73 | 73.5 |
+| Strata IQ2_XS, seed 1 | 75 | 76 | 75.5 |
+| Strata IQ2_XS, seed 2 | 70 | 72 | 71.0 |
+| Xolotl XQ v2 exact, greedy | 72 | 74 | 73.0 |
+
+Means per profile: Basalt 83.0, UD-Q8_K_XL 80.2, IQ2_XS 73.3, Xolotl 73.0. Mean score per
+prompt (both graders, all sets of a profile):
+
+| Prompt | UD-Q8_K_XL | Basalt | IQ2_XS | Xolotl |
+|---|---:|---:|---:|---:|
+| explain | 9.2 | 9.2 | 8.3 | 8.0 |
+| formal-email | 7.7 | 8.0 | 6.8 | 7.0 |
+| inflection | 7.3 | 8.0 | 7.0 | 5.0 |
+| numbers-agreement | 10.0 | 10.0 | 10.0 | 10.0 |
+| idioms | **8.5** | 7.3 | 5.3 | 6.5 |
+| translate | 8.5 | 9.5 | 9.5 | 9.5 |
+| summary | 9.0 | 9.0 | 8.5 | 9.0 |
+| code-explain | 7.7 | 8.7 | 7.8 | 9.0 |
+| story | **8.5** | 6.3 | 7.3 | 6.0 |
+| grammar-fix | 3.8 | **7.0** | 2.7 | 3.0 |
+
+- Basalt's lead over UD-Q8_K_XL comes from one prompt: all three Basalt sets fix "tri jablka"
+  → "tri jablká" and none of the other seven does. Without grammar-fix the two are level (76.0
+  against 76.3 of 90). Basalt is weaker on the story (invented or unnatural words such as
+  "štebotanie" for a voice, "z krovinia", "nič nehrá") and the idioms, stronger on code-explain,
+  translate and inflection. The graders also count more errors in Basalt's sets (6–13 per set)
+  than in UD-Q8_K_XL's (5–12).
+- Basalt is clearly ahead of the Strata 2-bit set (about ten points), although its pack has a
+  higher KLD (0.241) than ISTA-DASLab's IQ2_XS reports (0.107; the two are measured differently).
+- Its sampled sets lose almost nothing against greedy (82.0 / 83.5 against 83.5); Strata's lose
+  up to 7 points.
+- Caveats: the Strata sets were collected on 0.2.7 three weeks earlier (greedy is not
+  reproducible across starts, see above), the engines' chat templates and default system
+  prompts may differ, and ten prompts with two graders separate profiles by about five
+  points at best. Treat Basalt and UD-Q8_K_XL as level in Slovak, both well above the 2-bit
+  Strata set.
+
+Sheet, key and grades: `logs/language-samples/sk/blind-20261129-003628{,-key,-grader1,-grader2}.md`.
+
+### Setup
+
+```bash
+git clone https://github.com/jesdga95/basalt vendor-basalt   # in the toolkit root, git-ignored; or set BASALT_DIR
+cd vendor-basalt
+# CUDA 13 with CUDAToolkit_ROOT, as for llama.cpp (see Engines): without it bin/basalt links the
+# system libcudart.so.12 (serve.sh refuses such a binary). Two models only, to save build time.
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCUDAToolkit_ROOT=/usr/local/cuda-13.3 \
+  -DCMAKE_CUDA_COMPILER=/usr/local/cuda-13.3/bin/nvcc "-DBASALT_MODELS=qwen4exp;deepseek41"
+cmake --build build -j 8          # -j 16 crashed the machine once during this build, see below
+python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
+cd ..
+hf download jesdga/DeepSeek-V4.1-Flash-1017-Basalt DeepSeek-V4.1-Flash-1017-UD-IQ2_XXS.basalt \
+  --local-dir models/DeepSeek-V4.1-Flash-1017-Basalt
+```
+
+Tested at Basalt `76c3722c` (v0.6.0-50). On 2026-11-28 the first build with `-j 16` (beside a
+running Strata server) ended in a kernel oops (`psi_task_change`), shortly after `cudafe++`
+segfaulted and Chrome hit an invalid opcode. Three unrelated faults under full load point
+at RAM or CPU stability rather than at Basalt; see the memtest item in [TODO](#todo).
+
+GSM8K, MMLU-Pro and HumanEval+: see [Quality checks](#quality-checks-ud-q8_k_xl-on-strata)
+(295 / 501 / 0.884, level with UD-Q8_K_XL).
+
+The 256K vision profile (the default) loads the same 219 experts a layer into VRAM (its caches
+take 0.24 GiB), read a 184,819-token prompt cold in 39.1 s (4,731 tok/s), and answered
+`bench/vision_smoke.py` with `bench/fixtures/vision-a.png` correctly (code 8426, red square,
+blue circle, green triangle, as Strata).
+
+Not measured yet: decode after a long prompt, MBPP+, and the larger converted UD-Q2_K_XL pack (about 343 GB; Basalt's KLD 0.150, needs
+the GGUF and the pack on disk at once).
+
 ## Quality checks, UD-Q8_K_XL on Strata
 
 `bench/qa_accuracy.py` and `bench/evalplus_codegen.py` on 2026-10-28, greedy, thinking off,
 the same seeded questions and tasks as the Qwen3.8 runs:
 
-| | DeepSeek UD-Q8_K_XL | Qwen3.8 Strata Q8 | Qwen3.8 Strata Q8 abliterated |
-|---|---:|---:|---:|
-| GSM8K (300) | **295 (98.3 %)** | 291 (97.0 %) | 290 (96.7 %) |
-| MMLU-Pro (600) | **486 (81.0 %)** | 471 (78.5 %) | 481 (80.2 %) |
-| HumanEval / HumanEval+ (164) | 0.963 / 0.896 | 0.970 / 0.951 | 0.976 / 0.951 |
-| MBPP / MBPP+ (378) | not finished (51 of 378 generated) | 0.931 / 0.796 | 0.934 / 0.791 |
+| | DeepSeek UD-Q8_K_XL | DeepSeek UD-IQ2_XXS, Basalt | Qwen3.8 Strata Q8 | Qwen3.8 Strata Q8 abliterated |
+|---|---:|---:|---:|---:|
+| GSM8K (300) | **295 (98.3 %)** | **295 (98.3 %)** | 291 (97.0 %) | 290 (96.7 %) |
+| MMLU-Pro (600) | 490 (81.7 %) | **501 (83.5 %)** | 471 (78.5 %) | 481 (80.2 %) |
+| HumanEval / HumanEval+ (164) | 0.963 / 0.896 | 0.951 / 0.884 | 0.970 / 0.951 | 0.976 / 0.951 |
+| MBPP / MBPP+ (378) | not finished (51 of 378 generated) | not run | 0.931 / 0.796 | 0.934 / 0.791 |
 
-Only the MMLU-Pro gain over the original Qwen3.8 Q8 approaches significance (McNemar
-p = 0.058). On HumanEval+ DeepSeek passes nine tasks fewer. Six MMLU-Pro answers could
-not be parsed and two were cut off; they count as wrong.
+The Basalt column was measured on 2026-11-29 (Basalt 0.6.0, the vision 128K profile, the same
+questions and tasks). On 2026-11-29 the MMLU-Pro parser was fixed to also read `**Answer:** D`,
+DeepSeek's usual form (`bench/qa_accuracy.py rescore` re-extracts the saved replies): UD-Q8_K_XL
+went from 486 to 490, Basalt from 495 to 501, the Qwen3.8 sets did not change.
+
+- DeepSeek's MMLU-Pro lead over the original Qwen3.8 Q8 is significant after the fix (McNemar
+  p = 0.011 for UD-Q8_K_XL, p < 0.001 for Basalt). Basalt against UD-Q8_K_XL: 24 questions
+  right only on Basalt, 13 only on Strata, p = 0.099, level. GSM8K: the same 295 on both, four
+  of the five misses identical.
+- The answers still counted wrong without a letter are cut off at 4,096 tokens, the model
+  arguing in circles with thinking off: 2 on UD-Q8_K_XL, 6 on Basalt (law, engineering).
+- HumanEval+: Basalt two tasks below UD-Q8_K_XL on both test sets.
 
 ## Slovak, two graders, 2026-11-03
 
@@ -702,6 +927,10 @@ Xolotl XQ v2 (exact routing) is its greedy set of 2026-10-23. Seven sets on one 
 Sheet, key and grades: `logs/language-samples/sk/blind-20261103-100418{,-key,-grader1,-grader2}.md`.
 
 ## TODO
+
+- [x] Blind-grade Basalt's Slovak sets beside the 2026-11-03 sheet (two graders, 2026-11-29).
+- [ ] Apply [api-monitor-opt-in.patch](basalt/api-monitor-opt-in.patch) to Basalt and pass `API_MONITOR` through `basalt/serve.sh`.
+- [ ] Basalt on Qwen3.8-Flash-Next (`Qwen3.8-FN-NVFP4-DQ6_K.basalt`) against Strata Q8.
 
 - [ ] Finish MBPP+ for Strata UD-Q8_K_XL (`evalplus_codegen.py` resumes at task 52).
 - [x] A second grader for the Strata Slovak scores: the 2026-11-03 sheet re-collected the

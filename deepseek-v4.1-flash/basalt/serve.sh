@@ -1,0 +1,132 @@
+#!/usr/bin/env bash
+# Start DeepSeek-V4.1-Flash-1017 on Basalt (https://github.com/jesdga95/basalt, MIT; a Strata fork for
+# Blackwell sm_120) on one RTX PRO 6000, in the background, behind Basalt's OpenAI/Anthropic API server.
+#
+#   ./serve.sh ud-iq2xxs          the official Basalt pack DeepSeek-V4.1-Flash-1017-UD-IQ2_XXS.basalt
+#                                 (285 GB: Unsloth UD-IQ2_XXS experts, IQ4_NL Engram, DSpark drafter, vision projector)
+#   ./serve.sh ud-iq2xxs-vision   the same with image input (--vision dynamic: encoded inside the engine,
+#                                 no VRAM held at rest; a picture borrows expert slots and gives them back)
+#   (serve-ud-iq2xxs-{128k,256k}.sh and the -vision ones set CTX)
+#   ../native/stop.sh             stops it (shared with the other DeepSeek profiles)
+#
+# Basalt keeps the dense weights and the most-routed experts in VRAM, the rest in page-locked RAM, and reads
+# the Engram table from the pack by row (no RAM of its own). Everything is in one .basalt file.
+#
+# Environment (all optional):
+#   MODEL_DIR     folder with the .basalt pack (default ../../models/DeepSeek-V4.1-Flash-1017-Basalt)
+#   BASALT_DIR    Basalt checkout with bin/basalt and .venv/ (default ../../vendor-basalt)
+#   HOST PORT     bind address and port (default 127.0.0.1 8090)
+#   CTX           context tokens: 131072 (default) or 262144; the profile id ends in -128k / -256k
+#   KV            KV cache: fp8 (default, rounds as the model's reference) or fp16
+#   SPEC          DSpark window cap: empty = Basalt's default (6), 0 = drafter off
+#   CPUSET        CPUs for the server and engine (default 0-3,8-23: 4 P-cores + the 16 E-cores of a 270K Plus;
+#                 as fast as all 24 cores with Basalt's own 15 workers, ~30 W less CPU power in decode;
+#                 "all" = no pinning). Basalt does not pin its workers, so this is what places them.
+#   POOL_WORKERS  CPU expert threads (default 19 = the CPUSET's cores minus one for the engine's spinning
+#                 host loop; empty with CPUSET=all = Basalt's choice, P-cores minus one plus half the E-cores)
+#   EXTRA_ARGS    more engine flags, appended to the serve command line
+set -euo pipefail
+HERE="$(cd "$(dirname "$0")" && pwd)"
+ROOT="$(cd "$HERE/../.." && pwd)"
+VARIANT="${1:?usage: serve.sh ud-iq2xxs[-vision]}"
+STATE_DIR="$ROOT/deepseek-v4.1-flash/native"   # one pid file for every DeepSeek profile (stop.sh, status.sh)
+PIDFILE="$STATE_DIR/server.pid"
+STATE="$STATE_DIR/server.profile"
+HOST="${HOST:-127.0.0.1}"
+PORT="${PORT:-8090}"
+CTX="${CTX:-131072}"
+KV="${KV:-fp8}"
+SPEC="${SPEC:-}"
+CPUSET="${CPUSET-0-3,8-23}"
+POOL_WORKERS="${POOL_WORKERS-19}"
+[ "$CPUSET" = all ] && CPUSET=""
+BASALT_DIR="${BASALT_DIR:-$ROOT/vendor-basalt}"
+PACK_DIR="${MODEL_DIR:-$ROOT/models/DeepSeek-V4.1-Flash-1017-Basalt}"
+mkdir -p "$ROOT/logs"
+
+case "${VARIANT%-vision}" in
+  ud-iq2xxs) PACK="$PACK_DIR/DeepSeek-V4.1-Flash-1017-UD-IQ2_XXS.basalt" ;;
+  *) echo "unknown variant $VARIANT (ud-iq2xxs, ud-iq2xxs-vision)" >&2; exit 2 ;;
+esac
+PROFILE=deepseek-v4.1-flash-basalt-$VARIANT
+case "$CTX" in
+  131072|262144) PROFILE="$PROFILE-$((CTX / 1024))k" ;;
+  *) echo "CTX must be 131072 or 262144" >&2; exit 2 ;;
+esac
+VISION=off; [[ "$VARIANT" == *-vision ]] && VISION=dynamic
+EXE="$BASALT_DIR/bin/basalt"
+PYTHON="$BASALT_DIR/.venv/bin/python"
+
+for f in "$EXE" "$PYTHON"; do
+  [ -x "$f" ] || { echo "missing $f; build Basalt as in ../README.md (Basalt)" >&2; exit 2; }
+done
+# a binary linked against the system CUDA 12 runtime reads a wrong cudaDeviceProp layout (see ../README.md, Engines)
+if ldd "$EXE" | grep -q 'libcudart.so.12'; then
+  echo "$EXE links libcudart.so.12; rebuild it with -DCUDAToolkit_ROOT=/usr/local/cuda-13.3" >&2; exit 2
+fi
+[ -f "$PACK" ] || { echo "missing $PACK; download it as in ../README.md (Basalt)" >&2; exit 2; }
+if [ -f "$PIDFILE" ] && kill -0 "$(cat "$PIDFILE")" 2>/dev/null; then
+  echo "a DeepSeek server is already running (PID $(cat "$PIDFILE")); ../native/stop.sh first" >&2; exit 2
+fi
+if ss -ltn | grep -q ":$PORT "; then echo "port $PORT is in use; stop the other server first" >&2; exit 2; fi
+
+LOG="$ROOT/logs/$PROFILE-server.log"
+CONFIG="$ROOT/logs/$PROFILE-config.json"
+PROFILE="$PROFILE" PACK="$PACK" CTX="$CTX" KV="$KV" SPEC="$SPEC" POOL_WORKERS="$POOL_WORKERS" VISION="$VISION" \
+HOST="$HOST" PORT="$PORT" python3 -I - > "$CONFIG" <<'EOF'
+import json, os
+e = os.environ
+entry = {
+    "model": e["PACK"],
+    "alias": e["PROFILE"],
+    "max-context": int(e["CTX"]),
+    "kv": e["KV"],
+    "vision": e["VISION"],
+    # agents send max_tokens 65536 whatever the prompt: shorten it to the room left instead of a 400
+    "fit-max-tokens": True,
+}
+if e["SPEC"]:
+    entry["spec"] = int(e["SPEC"])
+if e["POOL_WORKERS"]:
+    entry["pool-workers"] = int(e["POOL_WORKERS"])
+print(json.dumps({
+    "version": 2,
+    "models": [entry],
+    "server": {
+        "host": e["HOST"],
+        "port": int(e["PORT"]),
+        "allowed-host": ["*"],
+        # the toolkit's chat UI (scripts/start-ui.sh) calls /v1 from this origin in the browser
+        "cors-origin": ["http://127.0.0.1:5173", "http://localhost:5173"],
+    },
+}, indent=2))
+EOF
+
+echo "$PROFILE: $PACK"
+echo "  context $CTX, KV $KV, vision $VISION, spec ${SPEC:-default}, pool workers ${POOL_WORKERS:-auto}, CPUs ${CPUSET:-all}, bind $HOST:$PORT"
+# Own systemd scope (systemd-oomd and memory accounting treat it separately) and own process group (stop.sh
+# reaches the server and its engine); coredump_filter 0: a crashed engine holds ~200 GB of pinned host memory.
+SCOPE=()
+if systemd-run --user --scope --quiet --collect true 2>/dev/null; then
+  SCOPE=(systemd-run --user --scope --quiet --collect --unit="$PROFILE-$$")
+fi
+PIN=()
+[ -n "$CPUSET" ] && PIN=(taskset -c "$CPUSET")
+cd "$BASALT_DIR"
+echo 0 > /proc/self/coredump_filter
+# shellcheck disable=SC2086
+setsid nohup "${SCOPE[@]}" "${PIN[@]}" "$EXE" serve --config "$CONFIG" --python "$PYTHON" ${EXTRA_ARGS:-} \
+    > "$LOG" 2>&1 < /dev/null &
+echo $! > "$PIDFILE"
+echo "$PROFILE" > "$STATE"
+echo "started PID $(cat "$PIDFILE"), log: $LOG; the first start reads the 285 GB pack from the SSD"
+
+for _ in $(seq 1 720); do
+  curl -sf -m 3 "http://127.0.0.1:$PORT/health" 2>/dev/null | grep -q '"loaded": *true' && break
+  if ! kill -0 "$(cat "$PIDFILE")" 2>/dev/null; then
+    echo "server exited:"; tail -30 "$LOG"; rm -f "$PIDFILE" "$STATE"; exit 1
+  fi
+  sleep 5
+done
+curl -s -m 3 "http://127.0.0.1:$PORT/health" || true; echo
+echo "endpoint: http://$HOST:$PORT/v1 (model $PROFILE)"

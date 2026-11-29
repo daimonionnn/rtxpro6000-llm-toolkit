@@ -30,10 +30,10 @@ already installed under LM Studio. [Encoder preparation and usage](strata/README
 
 ## Profiles
 
-The toolkit default (`scripts/start.sh`) is **Strata Q8 vision 256K**, profile
-`qwen3.8-flash-next-strata-q8-vision-256k`, with up to 4,096 image tokens (since
-2026-10-28; 128K before). On the
-workstation, `strata-server.service` starts it automatically at boot.
+The main Qwen3.8 profile is **Strata Q8 vision 256K**, profile
+`qwen3.8-flash-next-strata-q8-vision-256k`, with up to 4,096 image tokens. It was the toolkit
+default (`scripts/start.sh`, started at boot) from 2026-10-28 to 2026-11-29; since then the
+default is DeepSeek-V4.1-Flash on Basalt ([README](../README.md)).
 
 One at a time, each on `http://127.0.0.1:8090/v1` by default. All 18 profiles
 start with `scripts/start-qwen3.8-flash-next-<engine>-<variant>-<context>k.sh` at the toolkit

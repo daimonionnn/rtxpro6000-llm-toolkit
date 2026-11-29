@@ -33,3 +33,6 @@ __pycache__/
 
 # a stray llama.cpp log in the toolkit root
 /llama.log
+
+# Basalt checkout built locally (deepseek-v4.1-flash/basalt, BASALT_DIR)
+/vendor-basalt/

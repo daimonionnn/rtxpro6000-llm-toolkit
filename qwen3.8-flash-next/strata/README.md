@@ -81,7 +81,7 @@ F16 K/V: the decode numerics did not change. Raw results:
 
 ### 256K vision and the `balanced` power profile, 2026-10-30
 
-The default became `strata-q8-vision-256k` on 2026-10-28, and the desktop's power
+The default became `strata-q8-vision-256k` on 2026-10-28 (until 2026-11-29, when DeepSeek on Basalt took over), and the desktop's power
 profile moved from `performance` to `balanced` (about 15 % less energy, most of it at
 idle). The same run as the A/B below, fresh start per profile, Strata 0.2.7, DDR5-6400 CL42,
 plus one ~233K cold prompt on the 256K profile; CPU package power from RAPL over the
