@@ -3,6 +3,7 @@
 
     python3 bench/qa_accuracy.py run LABEL [--dataset gsm8k mmlu-pro] [--n-gsm8k 300] [--n-mmlu-pro 600]
     python3 bench/qa_accuracy.py compare LABEL_A LABEL_B
+    python3 bench/qa_accuracy.py rescore LABEL [LABEL ...] [--dry-run]
 
 `run` sends a seeded random subset of each test split to the running server,
 greedy, thinking off, with a short chain-of-thought instruction, and writes
@@ -90,7 +91,8 @@ def extract(name, text):
             return str(int(f)) if f == int(f) else str(f)
         except ValueError:
             return v
-    m = re.findall(r"Answer:\s*\**\(?([A-J])\b", text)
+    # "Answer: D", "Answer: **D**", "**Answer:** D", "Answer: (D)"
+    m = re.findall(r"Answer:\s*\**\s*\(?([A-J])\b", text)
     return m[-1] if m else None
 
 
@@ -110,6 +112,11 @@ def ask(a, text):
                 raise
 
 
+def score(name, reply, want):
+    got = extract(name, reply)
+    return got, got is not None and (got == want if name == "mmlu-pro" else _num_eq(got, want))
+
+
 def run(a):
     for name in a.dataset:
         rows = fetch_split(name)
@@ -124,9 +131,8 @@ def run(a):
         def one(i):
             row = rows[i]
             reply, finish, usage = ask(a, prompt_for(name, row))
-            got, want = extract(name, reply), expected(name, row)
-            ok = got is not None and (got == want if name == "mmlu-pro" else
-                                      _num_eq(got, want))
+            want = expected(name, row)
+            got, ok = score(name, reply, want)
             rec = dict(idx=i, expected=want, got=got, correct=ok, finish=finish,
                        completion_tokens=usage.get("completion_tokens"),
                        category=row.get("category"), reply=reply)
@@ -168,6 +174,30 @@ def compare(a):
               f"only-{a.label_b} {only_b}  McNemar exact p={p:.3f}")
 
 
+def rescore(a):
+    """Re-extract every saved reply with the current parser; the first rewrite keeps the old file as .jsonl.bak."""
+    for label in a.labels:
+        for name in SOURCES:
+            path = os.path.join(OUT, label, name + ".jsonl")
+            if not os.path.exists(path):
+                continue
+            recs = [json.loads(l) for l in open(path)]
+            before = sum(r["correct"] for r in recs)
+            changed = 0
+            for r in recs:
+                got, ok = score(name, r["reply"], r["expected"])
+                changed += (got, ok) != (r["got"], r["correct"])
+                r["got"], r["correct"] = got, ok
+            after = sum(r["correct"] for r in recs)
+            print(f"{label} {name}: {before} -> {after}/{len(recs)}  ({changed} records changed, "
+                  f"unparsed {sum(r['got'] is None for r in recs)})")
+            if changed and not a.dry_run:
+                if not os.path.exists(path + ".bak"):
+                    os.replace(path, path + ".bak")
+                with open(path, "w") as f:
+                    f.writelines(json.dumps(r, ensure_ascii=False) + "\n" for r in recs)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -184,8 +214,11 @@ def main():
     c = sub.add_parser("compare")
     c.add_argument("label_a")
     c.add_argument("label_b")
+    s = sub.add_parser("rescore", help="re-extract the saved replies with the current parser (no server needed)")
+    s.add_argument("labels", nargs="+")
+    s.add_argument("--dry-run", action="store_true", help="print the changes, write nothing")
     a = ap.parse_args()
-    run(a) if a.cmd == "run" else compare(a)
+    {"run": run, "compare": compare, "rescore": rescore}[a.cmd](a)
 
 
 if __name__ == "__main__":
