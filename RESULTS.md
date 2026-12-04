@@ -11,8 +11,8 @@ the details; this page only compares. How the benchmarks work: [bench/README.md]
 | Qwen3.6-27B, Qwen3.8-27B (dense references) | [qwen3.6-27b](qwen3.6-27b/README.md), [qwen3.8-27b](qwen3.8-27b/README.md) |
 
 Single stream, thinking off, greedy where quality is measured. Results from different
-dates used different engine versions and RAM speeds (DDR5-6667 until 2026-10-25, 6400
-since); compare within a table.
+dates used different engine versions and RAM speeds (DDR5-6667 until 2026-10-25, 6400 since,
+6000 for a few hours on 2026-12-02); compare within a table.
 
 ## Recommendations
 

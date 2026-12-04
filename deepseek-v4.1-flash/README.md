@@ -716,7 +716,7 @@ IQ2_XS). It loads in 35–46 s.
 
 ### Speed against Strata (2026-11-28/29)
 
-All three profiles on the same day, one fresh start each, GPU power limit 500 W, DDR5-6400,
+All three profiles on the same day, one fresh start each, GPU power limit 500 W, DDR5-6400 (see [RAM speed](#ram-speed-6000-against-6400-mts)),
 the vision 128K launchers, DSpark on, `bench/compare_decode.py` (512 tokens, greedy,
 thinking off) and `bench/prefill.py` (cold prompts). Decode is rounds 1 / 2 / 3, tok/s:
 
@@ -777,6 +777,49 @@ thinking off) and `bench/prefill.py` (cold prompts). Decode is rounds 1 / 2 / 3,
 
 Raw results: `logs/basalt-comparison/*.txt`, full responses `logs/strata-comparison/ds41-*-1128.json`
 and `ds41-basalt-*-1129.json`.
+
+### PCIe x8 against x16 (2026-12-04)
+
+A second Radeon AI PRO R9700 in the second CPU PCIe 5.0 slot splits the CPU lanes: the RTX PRO 6000
+now links at PCIe 5.0 x8 instead of x16 (`nvidia-smi` and `lspci` under load: gen 5, x8). Same
+method as the RAM rows below (fresh start, vision 128K, default cores 4 P + 16 E, 500 W,
+DDR5-6400 at 1.40 V, `balanced`), two runs each:
+
+| GPU link | Prose | Python | Slovak | Prefill 3.8K / 30K / 111K | TTFT at 111K | GPU W in decode |
+|---|---:|---:|---:|---:|---:|---:|
+| PCIe 5.0 x16 | 120.5 | 127.7 | 88.2 | 1,954 / 3,801 / 4,618 tok/s | 24.0 s | 390 |
+| PCIe 5.0 x8 | 104.3 | 112.1 | 84.0 | 1,581 / 2,581 / 3,309 tok/s | 33.5 s | 357 |
+| change | −13 % | −12 % | −5 % | −19 / −32 / −28 % | +40 % | |
+
+- **Prefill loses about a third.** Every prompt chunk streams the experts held in RAM to the
+  card (the server's `done` lines show `pcie=27.5 %` of the routed experts over the bus), and
+  x8 halves that bandwidth.
+- **Decode loses 12–13 % on prose and code, 5 % on Slovak.** Each decode window copies the
+  experts it misses into VRAM slots and moves activations to and from the CPU pool; Slovak
+  drafts shorter windows and depends more on the CPU, so the bus matters less there.
+- The card draws less power because it waits on the bus. CPU power is unchanged (148–154 W).
+- To get x16 back, the second R9700 has to move to a slot wired to the chipset (as the first one
+  is, `b1:00.0`), or out of the machine.
+
+### RAM speed, 6000 against 6400 MT/s
+
+On 2026-12-02 the RAM ran for a few hours at 6000 MT/s (1.35 V) for stability, then went back to
+6400 MT/s with the DRAM voltage raised from 1.35 to 1.40 V. Same method (fresh start, vision 128K,
+default cores 4 P + 16 E, 500 W), decode the mean of three rounds, CPU package power from RAPL
+during decode:
+
+| RAM | Runs | Prose | Python | Slovak | Prefill 3.8K / 30K / 111K | CPU W | GPU W |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 6400, 1.35 V (2026-11-29, `performance`) | 1 | 123.2 | 127.3 | 90.8 | 1,962 / 3,816 / 4,623 | 160 | 403 |
+| 6000, 1.35 V (`balanced`) | 2 | 119.3 | 124.1 | 88.7 | 1,922 / 3,804 / 4,615 | 147 | 393 |
+| 6400, 1.40 V (`balanced`) | 2 | 120.5 | 127.7 | 88.2 | 1,954 / 3,801 / 4,618 | 153 | 390 |
+
+The three settings decode within the spread of single runs (prose 118–125, code 119–132, Slovak
+86–94 tok/s): 6000 against 6400 at 1.40 V is −1 % on prose, −3 % on code and level on Slovak.
+Prefill does not change, since the GPU reads the prompts. The RAM's 6.25 % lower bandwidth at
+6000 hardly shows because only the experts the CPU computes (about 5–10 % of the lookups) are read
+from it. The voltage does not change the speed. With Basalt's own 15 workers the picture is the
+same (6400 / 6000 in `balanced`: 122.8 / 118.8 prose, 127.8 / 128.2 code, 89.8 / 88.1 Slovak).
 
 ### Slovak on Basalt
 

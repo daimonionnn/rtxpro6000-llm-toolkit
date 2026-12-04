@@ -325,8 +325,13 @@ See [bench/README.md](bench/README.md).
 ## Hardware
 
 - **NVIDIA RTX PRO 6000 Blackwell Workstation**, 96 GB, SM120 (compute capability
-  12.0). The Server and Max-Q editions have the same memory and architecture.
-- 256 GB RAM: 4 × 64 GB non-ECC DDR5 at 6400 MT/s CL42 (244 GiB usable). The
+  12.0). Since 2026-12-04 it links at PCIe 5.0 x8: a second Radeon AI PRO R9700 shares
+  the CPU's PCIe 5.0 lanes, which costs Basalt DeepSeek about a third of its prefill and 5–13 % of
+  decode ([measured](deepseek-v4.1-flash/README.md#pcie-x8-against-x16-2026-12-04)). The Server and Max-Q editions have the same memory and architecture.
+- 256 GB RAM: 4 × 64 GB non-ECC DDR5 (Corsair CMH128GX5M2B6400C42) at 6400 MT/s and 1.40 V
+  since 2026-12-02 (1.35 V before, raised for stability after a crash under full load; 6667 MT/s
+  until 2026-10-27; 244 GiB usable). Basalt runs at the same speed at 6000 and 6400 within the
+  spread ([measured](deepseek-v4.1-flash/README.md#ram-speed-6000-against-6400-mts)). The
   DeepSeek-V4.1-Flash profiles need 195–225 GB of it for experts (llama.cpp UD-Q3_K_XL
   locks 195 GB, ik_llama.cpp MXFP4 217 GB, Strata UD-Q8_K_XL sizes a 224 GB RAM store;
   Xolotl XQ v2 pins a 72 GiB arena and reads the 203 GB Engram from the SSD; Strata with the
