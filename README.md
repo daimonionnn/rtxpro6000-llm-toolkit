@@ -38,7 +38,7 @@ the foreground; Ctrl+C or `scripts/stop.sh` stops it. See [Strata setup](qwen3.8
 | **Qwen3.8-Flash-Next** — 180B MoE, ~6B active, 262K native context | 18 | SGLang, vLLM, ExLlamaV3, Strata | [qwen3.8-flash-next/README.md](qwen3.8-flash-next/README.md) |
 | **Qwen3.6-27B** — dense 27B, 262K context, BF16 reference | 1 | SGLang | [qwen3.6-27b/README.md](qwen3.6-27b/README.md) |
 | **Qwen3.8-27B** — dense 27B, 262K context, BF16 reference | 1 | SGLang | [qwen3.8-27b/README.md](qwen3.8-27b/README.md) |
-| **DeepSeek-V4.1-Flash-1017** — 552B MoE, 16B active for output, Engram on SSD | 22 | llama.cpp PR, ik_llama.cpp, Xolotl, Strata (native), Basalt (native) | [deepseek-v4.1-flash/README.md](deepseek-v4.1-flash/README.md) |
+| **DeepSeek-V4.1-Flash-1017** — 552B MoE, 16B active for output, Engram on SSD | 26 | llama.cpp PR, ik_llama.cpp, Xolotl, Strata (native), Basalt (native) | [deepseek-v4.1-flash/README.md](deepseek-v4.1-flash/README.md) |
 
 Each model directory has a README with its checkpoints and profiles, and one
 document per profile in `docs/profiles/<profile>.md`; the Flash-Next one also has
@@ -68,7 +68,8 @@ details are with each model: [Qwen3.8-Flash-Next](qwen3.8-flash-next/docs/result
   38 s, image input, 256K context. GSM8K 97.0 %, MMLU-Pro 78.5 %, HumanEval+ 0.951 (measured on Strata
   0.1.41). It needs about 37 GiB of RAM beside the card and suits agents that make
   many calls.
-- **DeepSeek-V4.1-Flash on Strata**, two profiles. `deepseek-v4.1-flash-strata-ud-q8kxl-128k`
+- **DeepSeek-V4.1-Flash on Strata** (history: Strata froze its DeepSeek engine on 2026-11-11 and
+  both checkpoints are off the disk), two profiles. `deepseek-v4.1-flash-strata-ud-q8kxl-128k`
   runs the experts as DeepSeek released them (MXFP4) and writes the best Slovak measured
   here (86.5 against 63–70 for the best Qwen3.8 setups, one grader); GSM8K 98.3 %,
   MMLU-Pro 81.7 %; ~29 tok/s, ~1,000 tok/s prefill at 30K, ~224 GB of RAM.
@@ -108,7 +109,9 @@ details are with each model: [Qwen3.8-Flash-Next](qwen3.8-flash-next/docs/result
 
 [Strata](https://github.com/Niko1221/Strata) serves both main models from one checkout
 (0.2.10): Qwen3.8-Flash-Next with its Qwen engine and DeepSeek-V4.1-Flash with its own
-DeepSeek engine (`strata-dsv41`). Both take images: Qwen3.8 through a GPU encoder with the
+DeepSeek engine (`strata-dsv41`). Strata dropped DeepSeek on 2026-11-11 (its engine stays frozen
+at 0.1.59; DeepSeek moved on in Basalt), while the Qwen side is at 0.2.29 (2026-12-08) with new
+engines, DFlash2 drafting and Qwen4; updating the Qwen3.8 profiles is a TODO. Both take images: Qwen3.8 through a GPU encoder with the
 BF16 mmproj (up to 4,096 image tokens), DeepSeek through the engine's own BF16 vision
 tower. Setup, profiles and measurements: [Qwen3.8 on Strata](qwen3.8-flash-next/strata/README.md),
 [DeepSeek on Strata](deepseek-v4.1-flash/README.md#strata-ud-q8_k_xl).
@@ -126,7 +129,11 @@ CPU and RAM; it has no chat (use the toolkit's chat UI). Its API request monitor
 measurements: [DeepSeek on Basalt](deepseek-v4.1-flash/README.md#basalt-ud-iq2_xxs). An
 uncensored copy of the pack (refusal direction removed, not yet measured here) has its own four
 profiles, `deepseek-v4.1-flash-basalt-uncensored-ud-iq2xxs-*`
-([uncensored pack](deepseek-v4.1-flash/README.md#uncensored-pack)).
+([uncensored pack](deepseek-v4.1-flash/README.md#uncensored-pack)). The official NVFP4 pack
+(`deepseek-v4.1-flash-basalt-nvfp4-*`, 428 GB) runs too, but at 60–73 tok/s: its 283 GiB of
+experts fit beside the GPU only with ~230 GiB of RAM free, and GSM8K, MMLU-Pro, HumanEval+ and
+blind-graded Slovak showed no significant gain
+([NVFP4 pack](deepseek-v4.1-flash/README.md#nvfp4-pack-2026-12-10)).
 
 ## Scripts
 
@@ -187,6 +194,10 @@ and `-512k` = 524,288 tokens. They describe the launch defaults; explicit
 | [start-deepseek-v4.1-flash-basalt-ud-iq2xxs-256k.sh](scripts/start-deepseek-v4.1-flash-basalt-ud-iq2xxs-256k.sh) | DeepSeek-V4.1-Flash-1017 · Basalt, official UD-IQ2_XXS pack, DSpark, 256K; background, `HOST=0.0.0.0` for LAN |
 | [start-deepseek-v4.1-flash-basalt-ud-iq2xxs-vision-128k.sh](scripts/start-deepseek-v4.1-flash-basalt-ud-iq2xxs-vision-128k.sh) | DeepSeek-V4.1-Flash-1017 · Basalt, official UD-IQ2_XXS pack, DSpark, image input, 128K; background, `HOST=0.0.0.0` for LAN |
 | [start-deepseek-v4.1-flash-basalt-ud-iq2xxs-vision-256k.sh](scripts/start-deepseek-v4.1-flash-basalt-ud-iq2xxs-vision-256k.sh) | DeepSeek-V4.1-Flash-1017 · Basalt, official UD-IQ2_XXS pack, DSpark, image input, 256K; background, `HOST=0.0.0.0` for LAN |
+| [start-deepseek-v4.1-flash-basalt-nvfp4-128k.sh](scripts/start-deepseek-v4.1-flash-basalt-nvfp4-128k.sh) | DeepSeek-V4.1-Flash-1017 · Basalt, official NVFP4 pack (about the release's own 4-bit experts), DSpark, 128K; background, `HOST=0.0.0.0` for LAN |
+| [start-deepseek-v4.1-flash-basalt-nvfp4-256k.sh](scripts/start-deepseek-v4.1-flash-basalt-nvfp4-256k.sh) | DeepSeek-V4.1-Flash-1017 · Basalt, official NVFP4 pack (about the release's own 4-bit experts), DSpark, 256K; background, `HOST=0.0.0.0` for LAN |
+| [start-deepseek-v4.1-flash-basalt-nvfp4-vision-128k.sh](scripts/start-deepseek-v4.1-flash-basalt-nvfp4-vision-128k.sh) | DeepSeek-V4.1-Flash-1017 · Basalt, official NVFP4 pack (about the release's own 4-bit experts), DSpark, image input, 128K; background, `HOST=0.0.0.0` for LAN |
+| [start-deepseek-v4.1-flash-basalt-nvfp4-vision-256k.sh](scripts/start-deepseek-v4.1-flash-basalt-nvfp4-vision-256k.sh) | DeepSeek-V4.1-Flash-1017 · Basalt, official NVFP4 pack (about the release's own 4-bit experts), DSpark, image input, 256K; background, `HOST=0.0.0.0` for LAN |
 | [start-deepseek-v4.1-flash-basalt-uncensored-ud-iq2xxs-128k.sh](scripts/start-deepseek-v4.1-flash-basalt-uncensored-ud-iq2xxs-128k.sh) | DeepSeek-V4.1-Flash-1017 · Basalt, uncensored UD-IQ2_XXS pack (refusal-direction edit), DSpark, 128K; background, `HOST=0.0.0.0` for LAN |
 | [start-deepseek-v4.1-flash-basalt-uncensored-ud-iq2xxs-256k.sh](scripts/start-deepseek-v4.1-flash-basalt-uncensored-ud-iq2xxs-256k.sh) | DeepSeek-V4.1-Flash-1017 · Basalt, uncensored UD-IQ2_XXS pack (refusal-direction edit), DSpark, 256K; background, `HOST=0.0.0.0` for LAN |
 | [start-deepseek-v4.1-flash-basalt-uncensored-ud-iq2xxs-vision-128k.sh](scripts/start-deepseek-v4.1-flash-basalt-uncensored-ud-iq2xxs-vision-128k.sh) | DeepSeek-V4.1-Flash-1017 · Basalt, uncensored UD-IQ2_XXS pack (refusal-direction edit), DSpark, image input, 128K; background, `HOST=0.0.0.0` for LAN |

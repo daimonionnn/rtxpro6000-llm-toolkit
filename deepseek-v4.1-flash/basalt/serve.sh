@@ -6,10 +6,12 @@
 #                                 (285 GB: Unsloth UD-IQ2_XXS experts, IQ4_NL Engram, DSpark drafter, vision projector)
 #   ./serve.sh ud-iq2xxs-vision   the same with image input (--vision dynamic: encoded inside the engine,
 #                                 no VRAM held at rest; a picture borrows expert slots and gives them back)
+#   ./serve.sh nvfp4[-vision]     the official NVFP4 pack (428 GB): NVIDIA's NVFP4 experts (about the release's own
+#                                 4-bit precision), Q8_0 projections, MXFP4 Engram; needs most of the RAM
 #   ./serve.sh uncensored-ud-iq2xxs[-vision]
 #                                 klee100's drop-in copy of that pack with dealignai's refusal-direction edit
 #                                 (54 tensors in layers 10-36; experts, Engram, drafter and vision unchanged)
-#   (serve-[uncensored-]ud-iq2xxs[-vision]-{128k,256k}.sh set CTX)
+#   (serve-*-{128k,256k}.sh set CTX)
 #   ../native/stop.sh             stops it (shared with the other DeepSeek profiles)
 #
 # Basalt keeps the dense weights and the most-routed experts in VRAM, the rest in page-locked RAM, and reads
@@ -33,7 +35,7 @@
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$HERE/../.." && pwd)"
-VARIANT="${1:?usage: serve.sh [uncensored-]ud-iq2xxs[-vision]}"
+VARIANT="${1:?usage: serve.sh [uncensored-]ud-iq2xxs[-vision] | nvfp4[-vision]}"
 STATE_DIR="$ROOT/deepseek-v4.1-flash/native"   # one pid file for every DeepSeek profile (stop.sh, status.sh)
 PIDFILE="$STATE_DIR/server.pid"
 STATE="$STATE_DIR/server.profile"
@@ -51,9 +53,11 @@ mkdir -p "$ROOT/logs"
 case "${VARIANT%-vision}" in
   ud-iq2xxs)
     PACK="${MODEL_DIR:-$ROOT/models/DeepSeek-V4.1-Flash-1017-Basalt}/DeepSeek-V4.1-Flash-1017-UD-IQ2_XXS.basalt" ;;
+  nvfp4)
+    PACK="${MODEL_DIR:-$ROOT/models/DeepSeek-V4.1-Flash-1017-Basalt}/DeepSeek-V4.1-Flash-1017-NVFP4.basalt" ;;
   uncensored-ud-iq2xxs)
     PACK="${MODEL_DIR:-$ROOT/models/DeepSeek-V4.1-Flash-1017-Uncensored-Basalt}/DeepSeek-V4.1-Flash-1017-Uncensored-UD-IQ2_XXS.basalt" ;;
-  *) echo "unknown variant $VARIANT (ud-iq2xxs, uncensored-ud-iq2xxs, each also with -vision)" >&2; exit 2 ;;
+  *) echo "unknown variant $VARIANT (ud-iq2xxs, uncensored-ud-iq2xxs, nvfp4, each also with -vision)" >&2; exit 2 ;;
 esac
 PROFILE=deepseek-v4.1-flash-basalt-$VARIANT
 case "$CTX" in
@@ -126,7 +130,7 @@ setsid nohup "${SCOPE[@]}" "${PIN[@]}" "$EXE" serve --config "$CONFIG" --python 
     > "$LOG" 2>&1 < /dev/null &
 echo $! > "$PIDFILE"
 echo "$PROFILE" > "$STATE"
-echo "started PID $(cat "$PIDFILE"), log: $LOG; the first start reads the 285 GB pack from the SSD"
+echo "started PID $(cat "$PIDFILE"), log: $LOG; the first start reads the $(( $(stat -c %s "$PACK") / 1000000000 )) GB pack from the SSD"
 
 for _ in $(seq 1 720); do
   curl -sf -m 3 "http://127.0.0.1:$PORT/health" 2>/dev/null | grep -q '"loaded": *true' && break
