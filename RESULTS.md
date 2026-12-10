@@ -11,14 +11,14 @@ the details; this page only compares. How the benchmarks work: [bench/README.md]
 | Qwen3.6-27B, Qwen3.8-27B (dense references) | [qwen3.6-27b](qwen3.6-27b/README.md), [qwen3.8-27b](qwen3.8-27b/README.md) |
 
 Single stream, thinking off, greedy where quality is measured. Results from different
-dates used different engine versions and RAM speeds (DDR5-6667 until 2026-10-25, 6400 since,
+dates used different engine versions and RAM speeds (DDR5-6667 until 2026-10-25, 6400 from 2026-10-25, 6200 since 2026-12-09,
 6000 for a few hours on 2026-12-02); compare within a table.
 
 ## Recommendations
 
 | If you want | Use | Why |
 |---|---|---|
-| The default (since 2026-11-29): DeepSeek quality at Qwen-like speed | [`deepseek-v4.1-flash-basalt-ud-iq2xxs-vision-256k`](deepseek-v4.1-flash/README.md#basalt-ud-iq2_xxs) | DeepSeek-V4.1-Flash on Basalt, official UD-IQ2_XXS pack: 122 prose / 125 code / 88 Slovak tok/s from the first request, ~3,800 tok/s prefill at 30K and 4,700 at 185K, images, 256K (also 128K); Slovak level with UD-Q8_K_XL on two graders (83.0 vs 80.2), GSM8K 98.3 %, MMLU-Pro 83.5 %, HumanEval+ 0.884. ~163 GiB of RAM. API request monitor always on. |
+| The default (since 2026-11-29): DeepSeek quality at Qwen-like speed | [`deepseek-v4.1-flash-basalt-ud-iq2xxs-vision-256k`](deepseek-v4.1-flash/README.md#basalt-ud-iq2_xxs) | DeepSeek-V4.1-Flash on Basalt, official UD-IQ2_XXS pack on Basalt 0.7.2: 172 prose / 130 code / 89 Slovak tok/s from the first request, ~5,000 tok/s prefill at 30K and 6,700 at 111K, images, 256K (also 128K); Slovak level with UD-Q8_K_XL on two graders (83.0 vs 80.2), GSM8K 98.3 %, MMLU-Pro 83.5 %, HumanEval+ 0.884. ~163 GiB of RAM. API request monitor always on. |
 | The fastest, near-full quality (the default until 2026-11-29) | [`qwen3.8-flash-next-strata-q8-vision-256k`](qwen3.8-flash-next/strata/README.md#upgrade-to-0210-2026-11-03) | Q8_0 on Strata 0.2.10 with MTP: 161 prose / 188 code / 133 Slovak tok/s, ~7,100 tok/s cold prefill up to 120K and 6,700 at 233K, image input, 256K (also 128K); GSM8K 97.0 %, MMLU-Pro 78.5 %, 457 of 542 code tests. ~37 GiB of pinned RAM. |
 | The best answers, at a lower speed | [`deepseek-v4.1-flash-strata-ud-q8kxl-128k`](deepseek-v4.1-flash/README.md#strata-ud-q8_k_xl) | DeepSeek's own MXFP4 experts: the best Slovak measured, GSM8K 98.3 %, MMLU-Pro 81.7 %; ~29 tok/s warm, ~1,300 tok/s prefill at 30K (Strata 0.2.10), up to 512K, images. Needs ~224 GB of RAM. For coding sessions and complex tasks, not for an agent making many quick calls. |
 | DeepSeek, faster and smaller | [`deepseek-v4.1-flash-strata-ist-iq2xs-128k`](deepseek-v4.1-flash/README.md#ista-daslab-iq2_xs-225-bpw) | ISTA-DASLab's official 2.25 bpw set: 40–59 tok/s, 2,118 tok/s prefill at 30K, Slovak 84 on one sheet, about nine points below UD-Q8_K_XL with two graders, up to 256K, images; ~140 GB of RAM. |
@@ -74,7 +74,7 @@ DSpark on for Strata and Basalt, warm decode means. [Details](deepseek-v4.1-flas
 |---|---|---|---:|---:|---:|
 | `strata-ud-q8kxl-128k` | Strata 0.2.10, UD-Q8_K_XL (original MXFP4) | ~27–29 tok/s | ~1,310 tok/s | ~224 GB | **86.5**¹ |
 | `strata-ist-iq2xs-128k` | Strata 0.2.7, ISTA-DASLab IQ2_XS 2.25 bpw | 40–59 tok/s | 2,118 tok/s | ~140 GB | 84¹ |
-| `basalt-ud-iq2xxs-128k` | Basalt 0.6.0, Unsloth UD-IQ2_XXS | **122–134 tok/s** (Slovak ~90) | **3,830 tok/s** | ~163 GiB | 83.0³ |
+| `basalt-ud-iq2xxs-128k` | Basalt 0.7.2, Unsloth UD-IQ2_XXS | **130–172 tok/s** (Slovak ~89) | **4,985 tok/s** (0.6.0: 3,830) | ~163 GiB | 83.0³ |
 | `xolotl-xq-v2-128k`² | Xolotl, XQ v2 (PTQ1_0 / Q2_0 / Q3_K) | 60–68 tok/s (Slovak ~40) | 668 tok/s | 72 GiB arena | 77¹ |
 | `llamacpp-ud-q3kxl-128k`² | llama.cpp PR, UD-Q3_K_XL | 12.9–13.0 tok/s | 443 tok/s | ~195 GB | 86¹ |
 | `ik-mxfp4-128k`² | ik_llama.cpp, original MXFP4 | not measured | not measured | ~217 GB | 81¹ |
@@ -85,7 +85,8 @@ a second sheet with the same rubric). ² Checkpoint no longer on disk; figures a
 On 2026-11-28/29 Basalt and the two Strata profiles were re-timed side by side
 (500 W, Strata 0.2.10): Basalt 122 / 125 / 88 tok/s prose / code / Slovak against 52 / 73 / 63
 for IQ2_XS and 31 / 33 / 31 for UD-Q8_K_XL, prefill at 111K 4,616 against 2,462 and 2,166 tok/s
-([Basalt UD-IQ2_XXS](deepseek-v4.1-flash/README.md#basalt-ud-iq2_xxs)).
+([Basalt UD-IQ2_XXS](deepseek-v4.1-flash/README.md#basalt-ud-iq2_xxs)). Basalt 0.7.2 (2026-12-10) adds
++44 % on prose decode and +15 to +44 % on prefill; code and Slovak decode are unchanged.
 ³ Two graders, three sets, on a 2026-11-29 sheet where UD-Q8_K_XL scores 80.2 and IQ2_XS 73.3
 (different scale from ¹); the lead over UD-Q8_K_XL is one prompt, so treat the two as level
 ([Slovak on Basalt](deepseek-v4.1-flash/README.md#slovak-on-basalt)).

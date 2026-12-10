@@ -10,7 +10,7 @@ read the Engram from the SSD.
 
 **The project default since 2026-11-29 is `deepseek-v4.1-flash-basalt-ud-iq2xxs-vision-256k`**
 (`scripts/start.sh`, also started at boot): DeepSeek on [Basalt](#basalt-ud-iq2_xxs) with the
-official UD-IQ2_XXS pack, 122 prose / 125 code / 88 Slovak tok/s, ~3,800 tok/s prefill at 30K,
+official UD-IQ2_XXS pack on Basalt 0.7.2, 172 prose / 130 code / 89 Slovak tok/s, ~5,000 tok/s prefill at 30K,
 every expert in VRAM or RAM (~163 GiB), images, 256K. On Slovak (two graders), GSM8K,
 MMLU-Pro and HumanEval+ it is level with Strata's UD-Q8_K_XL, which decodes four times slower.
 
@@ -21,7 +21,8 @@ HOST=0.0.0.0 scripts/start-deepseek-v4.1-flash-basalt-ud-iq2xxs-vision-256k.sh  
 
 | Profile | Engine | Experts | Decode | Slovak blind score |
 |---|---|---|---:|---:|
-| **`deepseek-v4.1-flash-basalt-ud-iq2xxs-vision-256k`** (the project default; + `-vision-128k`, `-128k`, `-256k`) | Basalt 0.6.0 | Unsloth UD-IQ2_XXS (official Basalt pack) | **122–134 tok/s** with DSpark (Slovak ~90) | 83.0⁶ |
+| **`deepseek-v4.1-flash-basalt-ud-iq2xxs-vision-256k`** (the project default; + `-vision-128k`, `-128k`, `-256k`) | Basalt 0.7.2 | Unsloth UD-IQ2_XXS (official Basalt pack) | **130–172 tok/s** with DSpark (Slovak ~90) | 83.0⁶ |
+| `deepseek-v4.1-flash-basalt-uncensored-ud-iq2xxs-vision-256k` (+ `-vision-128k`, `-128k`, `-256k`) | Basalt 0.7.2 | the same pack with a refusal-direction edit ([uncensored](#uncensored-pack)) | not yet measured (expected as the official pack) | not yet graded |
 | `deepseek-v4.1-flash-llamacpp-ud-q3kxl-128k`⁴ | llama.cpp PR #30817 | Unsloth UD-Q3_K_XL | 12.9–13.0 tok/s | **83 / 84.5** |
 | `deepseek-v4.1-flash-ik-mxfp4-128k`⁴ | ik_llama.cpp `main` | original MXFP4 | not yet measured¹ | 75 / 79.5 |
 | `deepseek-v4.1-flash-xolotl-xq-v2-128k`⁴ | Xolotl (`ds41_generate`) | IndrasMirror XQ v2, PTQ1_0 / Q2_0 / Q3_K | 60–68 tok/s (Slovak ~40) | 78² |
@@ -698,12 +699,39 @@ input, answer, reasoning and tool calls, in memory) is always on and has no swit
 API key, and with `HOST=0.0.0.0`, anyone on the network can read it. It costs no measurable speed
 (the figures below were measured with it on). [api-monitor-opt-in.patch](basalt/api-monitor-opt-in.patch)
 makes it opt-in (`BASALT_API_MONITOR=1`, 404 otherwise), as Strata's `API_MONITOR`; it is **not
-applied yet**: `git -C vendor-basalt apply ../deepseek-v4.1-flash/basalt/api-monitor-opt-in.patch`,
+applied yet**: `git -C vendor-basalt-0.7.2 apply ../deepseek-v4.1-flash/basalt/api-monitor-opt-in.patch` (rebuilt for 0.7.2),
 then restart the server.
 
 The vision profiles use `--vision dynamic`: the encoder runs inside the engine and holds no
 VRAM at rest (a picture borrows expert slots and gives them back), so they cost nothing
 against the plain ones. Image input works (see the 256K check under Speed).
+
+### Uncensored pack
+
+[klee100/DeepSeek-V4.1-Flash-1017-Uncensored-Basalt](https://huggingface.co/klee100/DeepSeek-V4.1-Flash-1017-Uncensored-Basalt)
+(MIT) is a drop-in copy of the official pack with the refusal direction removed, taken from
+[dealignai/DeepSeek-V4.1-Flash-UNCENSORED-FP8](https://huggingface.co/dealignai/DeepSeek-V4.1-Flash-UNCENSORED-FP8).
+Only 54 tensors differ: the attention output projection and the shared expert's down
+projection of layers 10–36, requantized to the types the official pack uses there. The routed
+experts, routers, Engram, DSpark drafter, vision projector and tokenizer are the official
+ones, so expert placement, memory and speed should match the official profile. The safety
+alignment is gone: the model complies with requests the official one refuses.
+
+```bash
+HOST=0.0.0.0 scripts/start-deepseek-v4.1-flash-basalt-uncensored-ud-iq2xxs-vision-256k.sh   # + -vision-128k, -128k, -256k
+```
+
+Published figures, not re-measured here (2026-12-08):
+
+| | KLD against BF16 (wikitext) | Same top-1 | Notes |
+|---|---:|---:|---|
+| Official UD-IQ2_XXS | 0.241 | 85.1 % | |
+| Uncensored UD-IQ2_XXS | 0.264 | 84.3 % | tested by its author on Basalt 0.3.2 |
+
+dealignai reports, for its FP8 source, a HarmBench attack success rate of 100 % (base: 43 %,
+or 2 % with `effort=max`) and MMLU 82.7 % against 87.0 %, a drop that sits almost entirely in
+the ethics subjects (moral scenarios 76.9 -> 37.0; the rest -1.1 points). Speed, Slovak and the
+quick quality checks are open items in [TODO](#todo).
 
 ### Memory
 
@@ -713,6 +741,32 @@ expert tier of 83.3 GiB (219 of 384 experts per layer, 57 %) and 146 GiB of expe
 page-locked RAM. The Engram is read from the pack by row (`--ple-io direct`). With the
 server loaded `free` shows 163 GiB in use (Strata: 233 GiB for UD-Q8_K_XL, 143 GiB for
 IQ2_XS). It loads in 35–46 s.
+
+### Basalt 0.7.2 against 0.6.0 (2026-12-10)
+
+Basalt 0.7.2 (2026-12-08; 0.6.1–0.7.2 bring faster DeepSeek prompt reads, fused kernels,
+continuous batching and an image-request fix) against the 0.6.0 build the profiles used until then,
+same pack and config, fresh start, vision 128K, 4 P + 16 E cores, 500 W, x16, DDR5-6200, two runs each:
+
+| Basalt | Prose | Python | Slovak | Prefill 3.8K / 30K / 111K | TTFT at 111K | Load |
+|---|---:|---:|---:|---:|---:|---:|
+| 0.6.0 (`76c3722c`) | 119.7 | 131.5 | 90.7 | 1,978 / 3,812 / 4,624 tok/s | 24.0 s | 35 s |
+| **0.7.2** | **171.9** | 130.3 | 89.4 | **2,265 / 4,985 / 6,662 tok/s** | **16.6 s** | 30 s |
+| change | **+44 %** | −1 % | −1 % | **+15 / +31 / +44 %** | **−31 %** | |
+
+- Prefill gains more the longer the prompt; a 111K-token prompt waits 16.6 s instead of 24 s.
+- Prose decodes at 5.6 instead of 8.4 ms a token with about the same draft acceptance (70 %
+  against 76 %) and ordinary text (the same share of distinct words); code and Slovak are unchanged.
+- Same placement (219 experts a layer in VRAM, 146 GiB in RAM), CPU and GPU power. The config
+  needs no change (`--max-running` now defaults to 1, which is what the profiles ran).
+- Quality checks on 0.7.2: GSM8K 295/300 as on 0.6.0 (one question different each way,
+  McNemar p = 1.0); both image fixtures read correctly; the greedy Slovak set
+  (`ds41-basalt-0.7.2-ud-iq2xxs-vision-1210-greedy`) reads as well as 0.6.0's, with the same
+  kind of slips (a wrong gender in the story, "zo celej"); not blind-graded.
+- The 0.6.0 build stays in `vendor-basalt/` as a fallback: `BASALT_DIR=$PWD/vendor-basalt`
+  before a start script. Logs `basalt-0.7.2-x16-ram6200-500w-{a,b}`.
+
+The tables below were measured on 0.6.0.
 
 ### Speed against Strata (2026-11-28/29)
 
@@ -790,6 +844,7 @@ DDR5-6400 at 1.40 V, `balanced`), two runs each:
 | PCIe 5.0 x16 | 120.5 | 127.7 | 88.2 | 1,954 / 3,801 / 4,618 tok/s | 24.0 s | 390 |
 | PCIe 5.0 x8 | 104.3 | 112.1 | 84.0 | 1,581 / 2,581 / 3,309 tok/s | 33.5 s | 357 |
 | change | −13 % | −12 % | −5 % | −19 / −32 / −28 % | +40 % | |
+| x16 again, DDR5-6200 (2026-12-09, `performance`) | 119.7 | 131.5 | 90.7 | 1,978 / 3,812 / 4,624 tok/s | 24.0 s | 397 |
 
 - **Prefill loses about a third.** Every prompt chunk streams the experts held in RAM to the
   card (the server's `done` lines show `pcie=27.5 %` of the routed experts over the bus), and
@@ -800,6 +855,29 @@ DDR5-6400 at 1.40 V, `balanced`), two runs each:
 - The card draws less power because it waits on the bus. CPU power is unchanged (148–154 W).
 - To get x16 back, the second R9700 has to move to a slot wired to the chipset (as the first one
   is, `b1:00.0`), or out of the machine.
+- On 2026-12-09 the RTX PRO 6000 was back alone in the x16 slot (one R9700 left, on the chipset)
+  and the RAM at 6200 MT/s: every figure is back at the x16 level, within the run-to-run spread
+  (logs `basalt-x16-ram6200-4p16e-{a,b}`).
+
+### GPU power limit, 300 to 500 W (2026-12-09)
+
+Same method, x16, DDR5-6200, `performance`, two runs each; changes against 500 W:
+
+| Limit | Prose | Python | Slovak | Prefill 3.8K / 30K / 111K | TTFT at 111K | GPU W in decode / prefill |
+|---|---:|---:|---:|---:|---:|---:|
+| 500 W | 119.7 | 131.5 | 90.7 | 1,978 / 3,812 / 4,624 tok/s | 24.0 s | 397 / 436 |
+| 430 W | 118.5 (−1 %) | 123.7 (−6 %)¹ | 87.1 (−4 %) | 2,000 / 3,732 / 4,508 (+1 / −2 / −3 %) | 24.6 s | 367 / 396 |
+| 400 W | 117.4 (−2 %) | 128.5 (−2 %) | 86.4 (−5 %) | 1,986 / 3,668 / 4,401 (0 / −4 / −5 %) | 25.2 s | 347 / 374 |
+| 350 W | 110.4 (−8 %) | 116.1 (−12 %) | 79.9 (−12 %) | 1,884 / 3,493 / 4,140 (−5 / −8 / −10 %) | 26.8 s | 313 / 334 |
+| 300 W | 102.2 (−15 %) | 104.6 (−20 %) | 72.8 (−20 %) | 1,775 / 3,228 / 3,749 (−10 / −15 / −19 %) | 29.6 s | 280 / 292 |
+
+Decode never reaches 500 W (the card averages ~400 W and waits on the CPU and the bus), so 400 W
+costs 2–5 %, about the run-to-run spread, and saves ~50 W in decode and ~60 W in prefill. Below
+400 W the card sits at its limit in both phases and every 50 W costs another 6–8 % of decode:
+350 W loses 8–12 %, 300 W 15–20 %. 400 W is the efficient point. Logs
+`basalt-x16-ram6200-{4p16e,430w,400w,350w,300w}-{a,b}`.
+
+¹ Python spread 116–134 tok/s across the six runs at 430 W, noise rather than a real loss against 400 W.
 
 ### RAM speed, 6000 against 6400 MT/s
 
@@ -879,20 +957,26 @@ Sheet, key and grades: `logs/language-samples/sk/blind-20261129-003628{,-key,-gr
 ### Setup
 
 ```bash
-git clone https://github.com/jesdga95/basalt vendor-basalt   # in the toolkit root, git-ignored; or set BASALT_DIR
-cd vendor-basalt
+# in the toolkit root, git-ignored; serve.sh reads vendor-basalt-0.7.2 (or set BASALT_DIR)
+git clone --branch v0.7.2 https://github.com/jesdga95/basalt vendor-basalt-0.7.2
+cd vendor-basalt-0.7.2
 # CUDA 13 with CUDAToolkit_ROOT, as for llama.cpp (see Engines): without it bin/basalt links the
 # system libcudart.so.12 (serve.sh refuses such a binary). Two models only, to save build time.
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCUDAToolkit_ROOT=/usr/local/cuda-13.3 \
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCUDAToolkit_ROOT=/usr/local/cuda-13.3 \
   -DCMAKE_CUDA_COMPILER=/usr/local/cuda-13.3/bin/nvcc "-DBASALT_MODELS=qwen4exp;deepseek41"
 cmake --build build -j 8          # -j 16 crashed the machine once during this build, see below
 python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 cd ..
 hf download jesdga/DeepSeek-V4.1-Flash-1017-Basalt DeepSeek-V4.1-Flash-1017-UD-IQ2_XXS.basalt \
   --local-dir models/DeepSeek-V4.1-Flash-1017-Basalt
+# optional: the uncensored pack (another 285 GB), sha256 3ffe514d4a03bbc8…a2fd33 at revision 752771a9
+hf download klee100/DeepSeek-V4.1-Flash-1017-Uncensored-Basalt \
+  DeepSeek-V4.1-Flash-1017-Uncensored-UD-IQ2_XXS.basalt README.md LICENSE \
+  --revision 752771a908e5914c811459e1a08d88b21b13c985 \
+  --local-dir models/DeepSeek-V4.1-Flash-1017-Uncensored-Basalt
 ```
 
-Tested at Basalt `76c3722c` (v0.6.0-50). On 2026-11-28 the first build with `-j 16` (beside a
+Tested at Basalt v0.7.2 (`c696074a`) since 2026-12-10, before that at `76c3722c` (v0.6.0-50). On 2026-11-28 the first build with `-j 16` (beside a
 running Strata server) ended in a kernel oops (`psi_task_change`), shortly after `cudafe++`
 segfaulted and Chrome hit an invalid opcode. Three unrelated faults under full load point
 at RAM or CPU stability rather than at Basalt; see the memtest item in [TODO](#todo).
@@ -973,6 +1057,10 @@ Sheet, key and grades: `logs/language-samples/sk/blind-20261103-100418{,-key,-gr
 
 - [x] Blind-grade Basalt's Slovak sets beside the 2026-11-03 sheet (two graders, 2026-11-29).
 - [ ] Apply [api-monitor-opt-in.patch](basalt/api-monitor-opt-in.patch) to Basalt and pass `API_MONITOR` through `basalt/serve.sh`.
+- [ ] Uncensored Basalt pack ([Uncensored pack](#uncensored-pack)): decode and prefill with
+      `compare_decode.py` / `prefill.py` against the official pack in the same session (expected
+      equal); Slovak with two blind graders beside the official pack; GSM8K, MMLU-Pro and
+      HumanEval+ against `ds41-basalt-0.6.0-ud-iq2xxs`; a check that image input still works.
 - [ ] Basalt on Qwen3.8-Flash-Next (`Qwen3.8-FN-NVFP4-DQ6_K.basalt`) against Strata Q8.
 
 - [ ] Finish MBPP+ for Strata UD-Q8_K_XL (`evalplus_codegen.py` resumes at task 52).

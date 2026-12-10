@@ -1,17 +1,16 @@
-diff --git a/serve/handler.py b/serve/handler.py
-index f0a16446..f4d3a48b 100644
---- a/serve/handler.py
-+++ b/serve/handler.py
-@@ -33,7 +33,7 @@ from serve.api.responses import ResponsesError
+diff -ru a/serve/handler.py b/serve/handler.py
+--- a/serve/handler.py	2026-12-10 08:33:58.909665742 +0100
++++ b/serve/handler.py	2026-12-10 08:34:06.413926198 +0100
+@@ -35,7 +35,7 @@
  from serve.prompt import CTX_SLACK, PromptText, primed
  from serve.security import host_allowed, host_names_for, key_matches, origin_allowed, peer_of, remote_reason
  from serve.live import AnswerNowRefused
 -from serve.monitor import clear as clear_monitor, gather
 +from serve.monitor import ENABLED as MONITOR_ON, clear as clear_monitor, gather
- from serve.router import Router
+ from serve.router import POOL_PREFIX_CHARS, Router
+ from serve.startup import RETRY_AFTER_S
  from serve.service import LOG_FIRST_LINES, LOG_MAX_LINES, QUEUE_BEAT_S, Service, _debug_req
- from serve.api.structured import anthropic_format, check_format
-@@ -421,6 +421,8 @@ def make_handler(target: Service | Router):
+@@ -532,6 +532,8 @@
                  self.end_headers()
                  self.wfile.write(body)
                  return
@@ -20,11 +19,10 @@ index f0a16446..f4d3a48b 100644
              if path == "/api-monitor":                      # the page is inert without the data, so it needs no key
                  body = (ROOT / "serve" / "web" / "monitor.html").read_bytes()
                  self.send_response(200)
-diff --git a/serve/monitor.py b/serve/monitor.py
-index c1287a03..0f1aa9d0 100644
---- a/serve/monitor.py
-+++ b/serve/monitor.py
-@@ -7,11 +7,15 @@ are one call each, so a server update touches at most those few lines. The page
+diff -ru a/serve/monitor.py b/serve/monitor.py
+--- a/serve/monitor.py	2026-12-10 08:33:58.909706130 +0100
++++ b/serve/monitor.py	2026-12-10 08:34:06.414114188 +0100
+@@ -7,11 +7,15 @@
  from __future__ import annotations
  
  import json
@@ -40,7 +38,7 @@ index c1287a03..0f1aa9d0 100644
  RECORDS = 100                  # requests kept in memory, per model
  CHARS = 131072                 # per field (input, output, reasoning, response, each tool call's arguments)
  TOOLS = 128                    # offered tools kept per request
-@@ -90,6 +94,9 @@ class Monitor:
+@@ -90,6 +94,9 @@
  
      # ------------------------------------------------------------------ lifecycle
      def begin(self, path: str, req: dict):

@@ -6,15 +6,20 @@
 #                                 (285 GB: Unsloth UD-IQ2_XXS experts, IQ4_NL Engram, DSpark drafter, vision projector)
 #   ./serve.sh ud-iq2xxs-vision   the same with image input (--vision dynamic: encoded inside the engine,
 #                                 no VRAM held at rest; a picture borrows expert slots and gives them back)
-#   (serve-ud-iq2xxs-{128k,256k}.sh and the -vision ones set CTX)
+#   ./serve.sh uncensored-ud-iq2xxs[-vision]
+#                                 klee100's drop-in copy of that pack with dealignai's refusal-direction edit
+#                                 (54 tensors in layers 10-36; experts, Engram, drafter and vision unchanged)
+#   (serve-[uncensored-]ud-iq2xxs[-vision]-{128k,256k}.sh set CTX)
 #   ../native/stop.sh             stops it (shared with the other DeepSeek profiles)
 #
 # Basalt keeps the dense weights and the most-routed experts in VRAM, the rest in page-locked RAM, and reads
 # the Engram table from the pack by row (no RAM of its own). Everything is in one .basalt file.
 #
 # Environment (all optional):
-#   MODEL_DIR     folder with the .basalt pack (default ../../models/DeepSeek-V4.1-Flash-1017-Basalt)
-#   BASALT_DIR    Basalt checkout with bin/basalt and .venv/ (default ../../vendor-basalt)
+#   MODEL_DIR     folder with the .basalt pack (default ../../models/DeepSeek-V4.1-Flash-1017-Basalt,
+#                 for uncensored-* ../../models/DeepSeek-V4.1-Flash-1017-Uncensored-Basalt)
+#   BASALT_DIR    Basalt checkout with bin/basalt and .venv/ (default ../../vendor-basalt-0.7.2; the 0.6.0
+#                 build stays in ../../vendor-basalt as a fallback)
 #   HOST PORT     bind address and port (default 127.0.0.1 8090)
 #   CTX           context tokens: 131072 (default) or 262144; the profile id ends in -128k / -256k
 #   KV            KV cache: fp8 (default, rounds as the model's reference) or fp16
@@ -28,7 +33,7 @@
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$HERE/../.." && pwd)"
-VARIANT="${1:?usage: serve.sh ud-iq2xxs[-vision]}"
+VARIANT="${1:?usage: serve.sh [uncensored-]ud-iq2xxs[-vision]}"
 STATE_DIR="$ROOT/deepseek-v4.1-flash/native"   # one pid file for every DeepSeek profile (stop.sh, status.sh)
 PIDFILE="$STATE_DIR/server.pid"
 STATE="$STATE_DIR/server.profile"
@@ -40,13 +45,15 @@ SPEC="${SPEC:-}"
 CPUSET="${CPUSET-0-3,8-23}"
 POOL_WORKERS="${POOL_WORKERS-19}"
 [ "$CPUSET" = all ] && CPUSET=""
-BASALT_DIR="${BASALT_DIR:-$ROOT/vendor-basalt}"
-PACK_DIR="${MODEL_DIR:-$ROOT/models/DeepSeek-V4.1-Flash-1017-Basalt}"
+BASALT_DIR="${BASALT_DIR:-$ROOT/vendor-basalt-0.7.2}"
 mkdir -p "$ROOT/logs"
 
 case "${VARIANT%-vision}" in
-  ud-iq2xxs) PACK="$PACK_DIR/DeepSeek-V4.1-Flash-1017-UD-IQ2_XXS.basalt" ;;
-  *) echo "unknown variant $VARIANT (ud-iq2xxs, ud-iq2xxs-vision)" >&2; exit 2 ;;
+  ud-iq2xxs)
+    PACK="${MODEL_DIR:-$ROOT/models/DeepSeek-V4.1-Flash-1017-Basalt}/DeepSeek-V4.1-Flash-1017-UD-IQ2_XXS.basalt" ;;
+  uncensored-ud-iq2xxs)
+    PACK="${MODEL_DIR:-$ROOT/models/DeepSeek-V4.1-Flash-1017-Uncensored-Basalt}/DeepSeek-V4.1-Flash-1017-Uncensored-UD-IQ2_XXS.basalt" ;;
+  *) echo "unknown variant $VARIANT (ud-iq2xxs, uncensored-ud-iq2xxs, each also with -vision)" >&2; exit 2 ;;
 esac
 PROFILE=deepseek-v4.1-flash-basalt-$VARIANT
 case "$CTX" in
@@ -64,7 +71,7 @@ done
 if ldd "$EXE" | grep -q 'libcudart.so.12'; then
   echo "$EXE links libcudart.so.12; rebuild it with -DCUDAToolkit_ROOT=/usr/local/cuda-13.3" >&2; exit 2
 fi
-[ -f "$PACK" ] || { echo "missing $PACK; download it as in ../README.md (Basalt)" >&2; exit 2; }
+[ -f "$PACK" ] || { echo "missing $PACK; download it as in ../README.md (Basalt, Setup)" >&2; exit 2; }
 if [ -f "$PIDFILE" ] && kill -0 "$(cat "$PIDFILE")" 2>/dev/null; then
   echo "a DeepSeek server is already running (PID $(cat "$PIDFILE")); ../native/stop.sh first" >&2; exit 2
 fi

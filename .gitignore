@@ -36,3 +36,4 @@ __pycache__/
 
 # Basalt checkout built locally (deepseek-v4.1-flash/basalt, BASALT_DIR)
 /vendor-basalt/
+/vendor-basalt-*/
