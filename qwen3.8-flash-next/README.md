@@ -151,6 +151,14 @@ prompt differ from the short decode tests. Actual long prompts contain about
 
 ## TODO
 
+### Strata update
+
+- [ ] Update Strata from 0.2.10 (2026-11-02) to 0.2.29 or later (~5,700 commits: new Qwen
+      engines 0.1.77, DFlash2 drafting opt-in, +11 to 27 % in its release notes; the 0.2.16 folder
+      layout changes paths) and re-measure the Qwen3.8-Flash-Next Strata profiles against 0.2.10:
+      decode, prefill, Slovak and GSM8K. Strata no longer builds DeepSeek, so the DeepSeek
+      profiles stay on 0.2.10 (their checkpoints are deleted anyway).
+
 ### Why ik_llama.cpp moves offloaded experts faster than vLLM
 
 Both keep part of the routed experts in host RAM and compute them on the GPU, but
