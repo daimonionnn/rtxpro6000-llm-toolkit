@@ -1,5 +1,5 @@
 [Unit]
-Description=RTX PRO 6000 toolkit default model (scripts/start.sh; DeepSeek-V4.1-Flash on Basalt since 2026-11-29)
+Description=RTX PRO 6000 toolkit default model (scripts/start.sh; DeepSeek-V4.1-Flash on Basalt since 2026-11-29, UD-Q2_K_XL since 2026-12-11)
 After=network-online.target
 StartLimitIntervalSec=600
 StartLimitBurst=3
@@ -10,7 +10,7 @@ StartLimitBurst=3
 # Strata profiles) needs Type=simple and no ExecStop instead.
 Type=oneshot
 RemainAfterExit=yes
-# the first start after a boot reads the 285 GB pack from the SSD
+# the first start after a boot reads the 344 GB pack from the SSD
 TimeoutStartSec=1800
 WorkingDirectory=%h/development/rtxpro6000-llm-toolkit
 ExecStart=%h/development/rtxpro6000-llm-toolkit/scripts/start.sh --host 0.0.0.0
