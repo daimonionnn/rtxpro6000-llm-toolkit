@@ -22,7 +22,7 @@
 # Environment (all optional):
 #   MODEL_DIR     folder with the .basalt pack (default ../../models/DeepSeek-V4.1-Flash-1017-Basalt,
 #                 for uncensored-* ../../models/DeepSeek-V4.1-Flash-1017-Uncensored-Basalt)
-#   BASALT_DIR    Basalt checkout with bin/basalt and .venv/ (default ../../vendor-basalt-0.7.2; the 0.6.0
+#   BASALT_DIR    Basalt checkout with bin/basalt and .venv/ (default ../../vendor-basalt-0.11.0; the 0.6.0
 #                 build stays in ../../vendor-basalt as a fallback)
 #   HOST PORT     bind address and port (default 127.0.0.1 8090)
 #   CTX           context tokens: 131072 (default) or 262144; the profile id ends in -128k / -256k
@@ -49,7 +49,7 @@ SPEC="${SPEC:-}"
 CPUSET="${CPUSET-0-3,8-23}"
 POOL_WORKERS="${POOL_WORKERS-19}"
 [ "$CPUSET" = all ] && CPUSET=""
-BASALT_DIR="${BASALT_DIR:-$ROOT/vendor-basalt-0.7.2}"
+BASALT_DIR="${BASALT_DIR:-$ROOT/vendor-basalt-0.11.0}"
 mkdir -p "$ROOT/logs"
 
 case "${VARIANT%-vision}" in

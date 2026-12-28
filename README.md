@@ -19,8 +19,8 @@ Strata — and llama.cpp, ik_llama.cpp, Xolotl, Strata's DeepSeek engine and Bas
 
 The default profile, since 2026-12-11, is **DeepSeek-V4.1-Flash on Basalt with a UD-Q2_K_XL pack**
 (`deepseek-v4.1-flash-basalt-ud-q2kxl-vision-256k`), launched by `scripts/start.sh`: Unsloth's UD-Q2_K_XL
-experts converted to a Basalt pack here, 137 prose / 154 code / 94 Slovak tok/s on Basalt 0.7.2,
-~5,500 tok/s cold prefill at 30K and 7,000 at 111K, image input, a 262,144-token context, about
+experts converted to a Basalt pack here, on Basalt 0.11.0 137 prose / 150 code / 97 Slovak tok/s,
+~5,800 tok/s cold prefill at 30K and 7,700 at 111K, image input, a 262,144-token context, about
 120 GiB of RAM. It scored best or level on GSM8K (98.7 %), MMLU-Pro, HumanEval+ (0.909), MBPP+ and
 blind-graded Slovak against the official UD-IQ2_XXS pack, none of the differences significant
 ([details](deepseek-v4.1-flash/README.md#ud-q2_k_xl-pack-2026-12-10)). The `rtx-llm.service` boot
@@ -126,14 +126,14 @@ tower. Setup, profiles and measurements: [Qwen3.8 on Strata](qwen3.8-flash-next/
 
 [Basalt](https://github.com/jesdga95/basalt) is a Strata fork for Blackwell cards with its own
 DeepSeek-V4.1 engine; it reads one `.basalt` file per model. It serves the default profile with a
-UD-Q2_K_XL pack converted here from Unsloth's GGUF (0.7.2: 137 prose / 154 code / 94 Slovak tok/s,
+UD-Q2_K_XL pack converted here from Unsloth's GGUF (0.11.0: 137 prose / 150 code / 97 Slovak tok/s,
 [UD-Q2_K_XL pack](deepseek-v4.1-flash/README.md#ud-q2_k_xl-pack-2026-12-10)); the official UD-IQ2_XXS
 pack is the fastest on English prose (172 prose / 130 code / 89 Slovak tok/s; 0.6.0 was already
 about twice the 2-bit Strata profile and four times UD-Q8_K_XL).
 Its web page at `http://HOST:8090/` shows decode and prefill rates, expert placement, the GPU,
 CPU and RAM; it has no chat (use the toolkit's chat UI). Its API request monitor
 (`/api-monitor`, the last 100 prompts and answers) is always on and readable from the LAN;
-[a patch](deepseek-v4.1-flash/basalt/api-monitor-opt-in.patch) makes it opt-in but is not applied yet. It is built in `vendor-basalt-0.7.2/` (git-ignored; the 0.6.0 build stays in `vendor-basalt/`). Setup and
+[a patch](deepseek-v4.1-flash/basalt/api-monitor-opt-in.patch) makes it opt-in but is not applied yet. It is built in `vendor-basalt-0.11.0/` (git-ignored; since 2026-12-28, prompts 5–9 % faster than 0.7.2, [measured](deepseek-v4.1-flash/README.md#basalt-0110-against-072-2026-12-28); the 0.6.0 build stays in `vendor-basalt/`). Setup and
 measurements: [DeepSeek on Basalt](deepseek-v4.1-flash/README.md#basalt-ud-iq2_xxs). An
 uncensored copy of the pack (refusal direction removed, not yet measured here) has its own four
 profiles, `deepseek-v4.1-flash-basalt-uncensored-ud-iq2xxs-*`

@@ -9,9 +9,9 @@ experts of the last layers on the GPU, the experts of the first layers in RAM, a
 read the Engram from the SSD.
 
 **The project default since 2026-12-11 is `deepseek-v4.1-flash-basalt-ud-q2kxl-vision-256k`**
-(`scripts/start.sh`, also the boot service): DeepSeek on [Basalt](#basalt-ud-iq2_xxs) 0.7.2 with a
+(`scripts/start.sh`, also the boot service): DeepSeek on [Basalt](#basalt-ud-iq2_xxs) 0.11.0 with a
 [UD-Q2_K_XL pack](#ud-q2_k_xl-pack-2026-12-10) converted here from Unsloth's GGUF, 137 prose /
-154 code / 94 Slovak tok/s, ~5,500 tok/s prefill at 30K, every expert in VRAM or RAM (107.5 GiB of
+154 code / 94 Slovak tok/s on 0.7.2 (0.11.0: the same decode), ~5,800 tok/s prefill at 30K, every expert in VRAM or RAM (107.5 GiB of
 them in RAM), images, 256K. It scored best or level on every quality check against the official
 UD-IQ2_XXS pack (the default from 2026-11-29 to 2026-12-10), which is 24 % faster on English prose.
 
@@ -22,14 +22,14 @@ HOST=0.0.0.0 scripts/start-deepseek-v4.1-flash-basalt-ud-q2kxl-vision-256k.sh   
 
 | Profile | Engine | Experts | Decode | Slovak blind score |
 |---|---|---|---:|---:|
-| **`deepseek-v4.1-flash-basalt-ud-q2kxl-vision-256k`** (the project default; + `-vision-128k`, `-128k`, `-256k`) | Basalt 0.7.2 | Unsloth UD-Q2_K_XL (pack converted here) | **137–154 tok/s** with DSpark (Slovak ~94) ([UD-Q2_K_XL](#ud-q2_k_xl-pack-2026-12-10)) | 76.8⁸ |
-| `deepseek-v4.1-flash-basalt-ud-iq2xxs-vision-256k` (the default until 2026-12-10; + `-vision-128k`, `-128k`, `-256k`) | Basalt 0.7.2 | Unsloth UD-IQ2_XXS (official Basalt pack) | **130–172 tok/s** with DSpark (Slovak ~90) | 83.0⁶ |
-| `deepseek-v4.1-flash-basalt-uncensored-ud-iq2xxs-vision-256k` (+ `-vision-128k`, `-128k`, `-256k`) | Basalt 0.7.2 | the same pack with a refusal-direction edit ([uncensored](#uncensored-pack)) | not yet measured (expected as the official pack) | not yet graded |
+| **`deepseek-v4.1-flash-basalt-ud-q2kxl-vision-256k`** (the project default; + `-vision-128k`, `-128k`, `-256k`) | Basalt 0.11.0 | Unsloth UD-Q2_K_XL (pack converted here) | **137–154 tok/s** with DSpark (Slovak ~94) ([UD-Q2_K_XL](#ud-q2_k_xl-pack-2026-12-10)) | 76.8⁸ |
+| `deepseek-v4.1-flash-basalt-ud-iq2xxs-vision-256k` (the default until 2026-12-10; + `-vision-128k`, `-128k`, `-256k`) | Basalt 0.11.0 (measured on 0.7.2) | Unsloth UD-IQ2_XXS (official Basalt pack) | **130–172 tok/s** with DSpark (Slovak ~90) | 83.0⁶ |
+| `deepseek-v4.1-flash-basalt-uncensored-ud-iq2xxs-vision-256k` (+ `-vision-128k`, `-128k`, `-256k`) | Basalt 0.11.0 | the same pack with a refusal-direction edit ([uncensored](#uncensored-pack)) | not yet measured (expected as the official pack) | not yet graded |
 | `deepseek-v4.1-flash-llamacpp-ud-q3kxl-128k`⁴ | llama.cpp PR #30817 | Unsloth UD-Q3_K_XL | 12.9–13.0 tok/s | **83 / 84.5** |
 | `deepseek-v4.1-flash-ik-mxfp4-128k`⁴ | ik_llama.cpp `main` | original MXFP4 | not yet measured¹ | 75 / 79.5 |
 | `deepseek-v4.1-flash-xolotl-xq-v2-128k`⁴ | Xolotl (`ds41_generate`) | IndrasMirror XQ v2, PTQ1_0 / Q2_0 / Q3_K | 60–68 tok/s (Slovak ~40) | 78² |
 | `deepseek-v4.1-flash-xolotl-xq-v2-vision-128k` | the same + image input | | the same | |
-| `deepseek-v4.1-flash-basalt-nvfp4-vision-256k` (+ `-vision-128k`, `-128k`, `-256k`) | Basalt 0.7.2 | NVIDIA NVFP4 (official Basalt pack, about the release's own precision) | 60–73 tok/s with DSpark ([NVFP4](#nvfp4-pack-2026-12-10)) | 76.7⁷ |
+| `deepseek-v4.1-flash-basalt-nvfp4-vision-256k` (+ `-vision-128k`, `-128k`, `-256k`) | Basalt 0.11.0 (measured on 0.7.2) | NVIDIA NVFP4 (official Basalt pack, about the release's own precision) | 60–73 tok/s with DSpark ([NVFP4](#nvfp4-pack-2026-12-10)) | 76.7⁷ |
 | `deepseek-v4.1-flash-strata-ud-q8kxl-128k`⁴ | Strata `strata-dsv41` 0.2.10 | Unsloth UD-Q8_K_XL (original MXFP4) | ~29 tok/s with DSpark (Slovak, English, code)³ | 86.5⁵ |
 | `deepseek-v4.1-flash-strata-ud-q8kxl-256k`, `-512k` | the same, 256K / 512K context | | ~19–22 tok/s at ~200K context | |
 | `deepseek-v4.1-flash-strata-ud-q8kxl-vision-128k`, `-vision-256k`, `-vision-512k` | the same + image input (engine's own tower) | | the same | |
@@ -716,7 +716,8 @@ input, answer, reasoning and tool calls, in memory) is always on and has no swit
 API key, and with `HOST=0.0.0.0`, anyone on the network can read it. It costs no measurable speed
 (the figures below were measured with it on). [api-monitor-opt-in.patch](basalt/api-monitor-opt-in.patch)
 makes it opt-in (`BASALT_API_MONITOR=1`, 404 otherwise), as Strata's `API_MONITOR`; it is **not
-applied yet**: `git -C vendor-basalt-0.7.2 apply ../deepseek-v4.1-flash/basalt/api-monitor-opt-in.patch` (rebuilt for 0.7.2),
+applied yet**: `git -C vendor-basalt-0.11.0 apply ../deepseek-v4.1-flash/basalt/api-monitor-opt-in.patch` (rebuilt for 0.11.0,
+where the console and `/api-monitor` share one page, so the patch turns off only the data at `/api/monitor`),
 then restart the server.
 
 The vision profiles use `--vision dynamic`: the encoder runs inside the engine and holds no
@@ -758,6 +759,31 @@ expert tier of 83.3 GiB (219 of 384 experts per layer, 57 %) and 146 GiB of expe
 page-locked RAM. The Engram is read from the pack by row (`--ple-io direct`). With the
 server loaded `free` shows 163 GiB in use (Strata: 233 GiB for UD-Q8_K_XL, 143 GiB for
 IQ2_XS). It loads in 35–46 s.
+
+### Basalt 0.11.0 against 0.7.2 (2026-12-28)
+
+Basalt 0.11.0 (2026-12-23; 0.7.3–0.11.0 bring, for DeepSeek, the exact DSpark verify head again,
+faster MXFP8/MXFP4 kernels, the next layer's pinned experts staged during attention and fused
+DSpark decode kernels) against 0.7.2 with the default UD-Q2_K_XL pack, same config, fresh start,
+vision 128K, 4 P + 16 E cores, 500 W, x16, DDR5-6200, the two versions alternating, two runs each.
+Both ran in the `balanced` power profile (the switch to `performance` was refused without
+authorization); the 0.7.2 runs match its 2026-12-10 figures in `performance`.
+
+| Basalt | Prose | Python | Slovak | Prefill 3.8K / 30K / 111K | TTFT at 111K | Load |
+|---|---:|---:|---:|---:|---:|---:|
+| 0.7.2 (`c696074a`) | 135.2 | 149.9 | 95.5 | 2,662 / 5,487 / 7,026 tok/s | 15.8 s | 35 s |
+| **0.11.0** (`14a54d72`) | 136.9 | 150.2 | 96.5 | 2,651 / **5,782 / 7,668 tok/s** | **14.5 s** | 35 s |
+| change | +1 % | 0 % | +1 % | 0 / **+5 / +9 %** | **−8 %** | |
+
+- Decode is unchanged within the spread; long prompts read 5–9 % faster.
+- Same placement (152 experts a layer on the card, 232 in RAM, none from the SSD) and power
+  (GPU ~455 W in decode against ~442 W).
+- GSM8K 295/300 against 296 on 0.7.2 (one question different, McNemar p = 1.0); the image fixture
+  reads correctly. 0.11.0 changes no flag the profiles use (`--prompt-cache-every` now defaults
+  to 0; serve.sh does not set it).
+- The profiles use 0.11.0 since 2026-12-28; the 0.7.2 build was deleted. Logs
+  `basalt-{0.7.2,0.11.0}-ud-q2kxl-1228-{a,b}`, `logs/qa-accuracy/ds41-basalt-0.11.0-ud-q2kxl/`,
+  `logs/build-basalt-0.11.0.log`.
 
 ### Basalt 0.7.2 against 0.6.0 (2026-12-10)
 
@@ -1011,15 +1037,15 @@ Sheet, key and grades: `logs/language-samples/sk/blind-20261129-003628{,-key,-gr
 ### Setup
 
 ```bash
-# in the toolkit root, git-ignored; serve.sh reads vendor-basalt-0.7.2 (or set BASALT_DIR)
-git clone --branch v0.7.2 https://github.com/jesdga95/basalt vendor-basalt-0.7.2
-cd vendor-basalt-0.7.2
-# CUDA 13 with CUDAToolkit_ROOT, as for llama.cpp (see Engines): without it bin/basalt links the
-# system libcudart.so.12 (serve.sh refuses such a binary). Two models only, to save build time.
+# in the toolkit root, git-ignored; serve.sh reads vendor-basalt-0.11.0 (or set BASALT_DIR)
+git clone --branch v0.11.0 https://github.com/jesdga95/basalt vendor-basalt-0.11.0
+cd vendor-basalt-0.11.0
+# CUDA 13 (13.0 or newer), GCC 13+, Ninja and uv. The build links the CUDA runtime statically and
+# creates .venv itself (uv sync --locked). Two models only, to save build time (~4 min at -j 8).
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCUDAToolkit_ROOT=/usr/local/cuda-13.3 \
   -DCMAKE_CUDA_COMPILER=/usr/local/cuda-13.3/bin/nvcc "-DBASALT_MODELS=qwen4exp;deepseek41"
 cmake --build build -j 8          # -j 16 crashed the machine once during this build, see below
-python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
+bin/basalt doctor                 # checks the driver, cuBLAS, RAM and the Python environment
 cd ..
 hf download jesdga/DeepSeek-V4.1-Flash-1017-Basalt DeepSeek-V4.1-Flash-1017-UD-IQ2_XXS.basalt \
   --local-dir models/DeepSeek-V4.1-Flash-1017-Basalt
@@ -1033,7 +1059,7 @@ hf download klee100/DeepSeek-V4.1-Flash-1017-Uncensored-Basalt \
   --local-dir models/DeepSeek-V4.1-Flash-1017-Uncensored-Basalt
 ```
 
-Tested at Basalt v0.7.2 (`c696074a`) since 2026-12-10, before that at `76c3722c` (v0.6.0-50). On 2026-11-28 the first build with `-j 16` (beside a
+Tested at Basalt v0.11.0 (`14a54d72`) since 2026-12-28, v0.7.2 (`c696074a`) from 2026-12-10, before that at `76c3722c` (v0.6.0-50). On 2026-11-28 the first build with `-j 16` (beside a
 running Strata server) ended in a kernel oops (`psi_task_change`), shortly after `cudafe++`
 segfaulted and Chrome hit an invalid opcode. Three unrelated faults under full load point
 at RAM or CPU stability rather than at Basalt; see the memtest item in [TODO](#todo).
@@ -1172,11 +1198,11 @@ D=models/DeepSeek-V4.1-Flash-1017-GGUF-UD-Q2_K_XL
 hf download unsloth/DeepSeek-V4.1-Flash-1017-GGUF --include "UD-Q2_K_XL/*" --local-dir $D
 hf download unsloth/DeepSeek-V4.1-Flash-1017-GGUF dspark-DeepSeek-V4.1-Flash-1017-Q8_0.gguf mmproj-BF16.gguf --local-dir $D
 OUT=models/DeepSeek-V4.1-Flash-1017-Basalt/DeepSeek-V4.1-Flash-1017-UD-Q2_K_XL.basalt
-vendor-basalt-0.7.2/.venv/bin/python vendor-basalt-0.7.2/tools/convert/convert.py \
+vendor-basalt-0.11.0/.venv/bin/python vendor-basalt-0.11.0/tools/convert/convert.py \
   --gguf $D/UD-Q2_K_XL/DeepSeek-V4.1-Flash-1017-UD-Q2_K_XL-00001-of-00007.gguf \
   --dspark $D/dspark-DeepSeek-V4.1-Flash-1017-Q8_0.gguf --mmproj $D/mmproj-BF16.gguf \
   --out $OUT --name DeepSeek-V4.1-Flash-1017-UD-Q2_K_XL
-vendor-basalt-0.7.2/.venv/bin/python vendor-basalt-0.7.2/tools/convert/convert.py \
+vendor-basalt-0.11.0/.venv/bin/python vendor-basalt-0.11.0/tools/convert/convert.py \
   --verify $OUT --gguf $D/UD-Q2_K_XL/DeepSeek-V4.1-Flash-1017-UD-Q2_K_XL-00001-of-00007.gguf
 ```
 
