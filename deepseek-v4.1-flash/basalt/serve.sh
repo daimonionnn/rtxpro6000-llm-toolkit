@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Start DeepSeek-V4.1-Flash-1017 on Basalt (https://github.com/jesdga95/basalt, MIT; a Strata fork for
+# Start DeepSeek-V4.1-Flash (1017, or 1214 for the 1214-* variants) on Basalt (https://github.com/jesdga95/basalt, MIT; a Strata fork for
 # Blackwell sm_120) on one RTX PRO 6000, in the background, behind Basalt's OpenAI/Anthropic API server.
 #
 #   ./serve.sh ud-iq2xxs          the official Basalt pack DeepSeek-V4.1-Flash-1017-UD-IQ2_XXS.basalt
@@ -8,6 +8,8 @@
 #                                 no VRAM held at rest; a picture borrows expert slots and gives them back)
 #   ./serve.sh ud-q2kxl[-vision]  a pack converted here from Unsloth's UD-Q2_K_XL GGUF (344 GB: IQ2/IQ3 and MXFP4
 #                                 experts, Q5_K Engram, the release's DSpark drafter and vision projector; no published pack)
+#   ./serve.sh 1214-ud-q2kxl[-vision]
+#                                 the same conversion from Unsloth's DeepSeek-V4.1-Flash-1214 GGUF (the December checkpoint)
 #   ./serve.sh nvfp4[-vision]     the official NVFP4 pack (428 GB): NVIDIA's NVFP4 experts (about the release's own
 #                                 4-bit precision), Q8_0 projections, MXFP4 Engram; needs most of the RAM
 #   ./serve.sh uncensored-ud-iq2xxs[-vision]
@@ -37,7 +39,7 @@
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$HERE/../.." && pwd)"
-VARIANT="${1:?usage: serve.sh [uncensored-]ud-iq2xxs[-vision] | ud-q2kxl[-vision] | nvfp4[-vision]}"
+VARIANT="${1:?usage: serve.sh [uncensored-]ud-iq2xxs[-vision] | [1214-]ud-q2kxl[-vision] | nvfp4[-vision]}"
 STATE_DIR="$ROOT/deepseek-v4.1-flash/native"   # one pid file for every DeepSeek profile (stop.sh, status.sh)
 PIDFILE="$STATE_DIR/server.pid"
 STATE="$STATE_DIR/server.profile"
@@ -57,11 +59,13 @@ case "${VARIANT%-vision}" in
     PACK="${MODEL_DIR:-$ROOT/models/DeepSeek-V4.1-Flash-1017-Basalt}/DeepSeek-V4.1-Flash-1017-UD-IQ2_XXS.basalt" ;;
   ud-q2kxl)
     PACK="${MODEL_DIR:-$ROOT/models/DeepSeek-V4.1-Flash-1017-Basalt}/DeepSeek-V4.1-Flash-1017-UD-Q2_K_XL.basalt" ;;
+  1214-ud-q2kxl)
+    PACK="${MODEL_DIR:-$ROOT/models/DeepSeek-V4.1-Flash-1214-Basalt}/DeepSeek-V4.1-Flash-1214-UD-Q2_K_XL.basalt" ;;
   nvfp4)
     PACK="${MODEL_DIR:-$ROOT/models/DeepSeek-V4.1-Flash-1017-Basalt}/DeepSeek-V4.1-Flash-1017-NVFP4.basalt" ;;
   uncensored-ud-iq2xxs)
     PACK="${MODEL_DIR:-$ROOT/models/DeepSeek-V4.1-Flash-1017-Uncensored-Basalt}/DeepSeek-V4.1-Flash-1017-Uncensored-UD-IQ2_XXS.basalt" ;;
-  *) echo "unknown variant $VARIANT (ud-iq2xxs, ud-q2kxl, uncensored-ud-iq2xxs, nvfp4, each also with -vision)" >&2; exit 2 ;;
+  *) echo "unknown variant $VARIANT (ud-iq2xxs, ud-q2kxl, 1214-ud-q2kxl, uncensored-ud-iq2xxs, nvfp4, each also with -vision)" >&2; exit 2 ;;
 esac
 PROFILE=deepseek-v4.1-flash-basalt-$VARIANT
 case "$CTX" in

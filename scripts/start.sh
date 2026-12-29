@@ -6,9 +6,10 @@
 # pass --host 127.0.0.1 to keep it local.
 set -euo pipefail
 
-# since 2026-12-11 DeepSeek-V4.1-Flash on Basalt with the UD-Q2_K_XL pack (2026-11-29..12-10 the
-# UD-IQ2_XXS pack, deepseek-v4.1-flash-basalt-ud-iq2xxs-vision-256k; before: qwen3.8-flash-next-strata-q8-vision-256k)
-DEFAULT_PROFILE="${DEFAULT_PROFILE:-deepseek-v4.1-flash-basalt-ud-q2kxl-vision-256k}"
+# since 2026-12-29 DeepSeek-V4.1-Flash-1214 on Basalt with the UD-Q2_K_XL pack (2026-12-11..12-28 the 1017
+# UD-Q2_K_XL pack, deepseek-v4.1-flash-basalt-ud-q2kxl-vision-256k; 2026-11-29..12-10 the 1017 UD-IQ2_XXS pack,
+# deepseek-v4.1-flash-basalt-ud-iq2xxs-vision-256k; before: qwen3.8-flash-next-strata-q8-vision-256k)
+DEFAULT_PROFILE="${DEFAULT_PROFILE:-deepseek-v4.1-flash-basalt-1214-ud-q2kxl-vision-256k}"
 
 source "$(dirname "$0")/_lib.sh"
 args=("$@")

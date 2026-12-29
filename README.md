@@ -17,16 +17,20 @@ Strata — and llama.cpp, ik_llama.cpp, Xolotl, Strata's DeepSeek engine and Bas
 > ISTA-DASLab's 2.25 bpw set keeps about 140 GB of RAM busy, Basalt's 285 GB UD-IQ2_XXS pack
 > about 160 GiB and its 344 GB UD-Q2_K_XL pack about 120 GiB. None was tried with less RAM. See [Hardware](#hardware).
 
-The default profile, since 2026-12-11, is **DeepSeek-V4.1-Flash on Basalt with a UD-Q2_K_XL pack**
-(`deepseek-v4.1-flash-basalt-ud-q2kxl-vision-256k`), launched by `scripts/start.sh`: Unsloth's UD-Q2_K_XL
-experts converted to a Basalt pack here, on Basalt 0.11.0 137 prose / 150 code / 97 Slovak tok/s,
-~5,800 tok/s cold prefill at 30K and 7,700 at 111K, image input, a 262,144-token context, about
-120 GiB of RAM. It scored best or level on GSM8K (98.7 %), MMLU-Pro, HumanEval+ (0.909), MBPP+ and
-blind-graded Slovak against the official UD-IQ2_XXS pack, none of the differences significant
-([details](deepseek-v4.1-flash/README.md#ud-q2_k_xl-pack-2026-12-10)). The `rtx-llm.service` boot
-unit starts it. From 2026-11-29 to 2026-12-10 the default was the official UD-IQ2_XXS pack
-(`deepseek-v4.1-flash-basalt-ud-iq2xxs-vision-256k`, 24 % faster on English prose), before that
-Qwen3.8-Flash-Next on Strata, `qwen3.8-flash-next-strata-q8-vision-256k`.
+The default profile, since 2026-12-29, is **DeepSeek-V4.1-Flash-1214 on Basalt with a UD-Q2_K_XL pack**
+(`deepseek-v4.1-flash-basalt-1214-ud-q2kxl-vision-256k`), launched by `scripts/start.sh`. It runs the
+December checkpoint with Unsloth's UD-Q2_K_XL experts, converted to a Basalt pack here. On Basalt 0.11.0
+it does 136 prose / 146 code / 98 Slovak tok/s and ~5,800 tok/s cold prefill at 30K (7,700 at 111K),
+with image input, a 262,144-token context and about 120 GiB of RAM. Speed and quality are level with
+the 1017 pack within the noise: GSM8K 97.3 %, HumanEval+ 0.915, MBPP+ 0.796, and Slovak three points
+lower on one blind sheet ([details](deepseek-v4.1-flash/README.md#ud-q2_k_xl-1214-pack-2026-12-29)).
+It was chosen to run the newer checkpoint. The `rtx-llm.service` boot unit starts it.
+
+Earlier defaults:
+- 2026-12-11 to 2026-12-28: the 1017 UD-Q2_K_XL pack (`deepseek-v4.1-flash-basalt-ud-q2kxl-vision-256k`).
+- 2026-11-29 to 2026-12-10: the official UD-IQ2_XXS pack (`deepseek-v4.1-flash-basalt-ud-iq2xxs-vision-256k`,
+  24 % faster on English prose).
+- Before that: Qwen3.8-Flash-Next on Strata (`qwen3.8-flash-next-strata-q8-vision-256k`).
 
 By default every profile serves an OpenAI-compatible API on
 `http://127.0.0.1:8090/v1`. Only one profile can hold the GPU at a time. The scripts in `scripts/` manage the
@@ -40,7 +44,7 @@ the foreground; Ctrl+C or `scripts/stop.sh` stops it. See [Strata setup](qwen3.8
 | **Qwen3.8-Flash-Next** — 180B MoE, ~6B active, 262K native context | 18 | SGLang, vLLM, ExLlamaV3, Strata | [qwen3.8-flash-next/README.md](qwen3.8-flash-next/README.md) |
 | **Qwen3.6-27B** — dense 27B, 262K context, BF16 reference | 1 | SGLang | [qwen3.6-27b/README.md](qwen3.6-27b/README.md) |
 | **Qwen3.8-27B** — dense 27B, 262K context, BF16 reference | 1 | SGLang | [qwen3.8-27b/README.md](qwen3.8-27b/README.md) |
-| **DeepSeek-V4.1-Flash-1017** — 552B MoE, 16B active for output, Engram on SSD | 26 | llama.cpp PR, ik_llama.cpp, Xolotl, Strata (native), Basalt (native) | [deepseek-v4.1-flash/README.md](deepseek-v4.1-flash/README.md) |
+| **DeepSeek-V4.1-Flash** (1017 and 1214) — 552B MoE, 16B active for output, Engram on SSD | 34 | llama.cpp PR, ik_llama.cpp, Xolotl, Strata (native), Basalt (native) | [deepseek-v4.1-flash/README.md](deepseek-v4.1-flash/README.md) |
 
 Each model directory has a README with its checkpoints and profiles, and one
 document per profile in `docs/profiles/<profile>.md`; the Flash-Next one also has
@@ -56,17 +60,22 @@ details are with each model: [Qwen3.8-Flash-Next](qwen3.8-flash-next/docs/result
 [DeepSeek-V4.1-Flash](deepseek-v4.1-flash/README.md), [Qwen3.6-27B](qwen3.6-27b/README.md),
 [Qwen3.8-27B](qwen3.8-27b/README.md). In short:
 
-- **The default: DeepSeek-V4.1-Flash on Basalt, UD-Q2_K_XL** (`deepseek-v4.1-flash-basalt-ud-q2kxl-vision-256k`,
-  started by `scripts/start.sh`; also at 128K and without images): 137 prose / 154 code / 94 Slovak
-  tok/s, 5,500 tok/s cold prefill at 30K, about 120 GiB of RAM; best or level on every quality check
-  against the UD-IQ2_XXS pack ([details](deepseek-v4.1-flash/README.md#ud-q2_k_xl-pack-2026-12-10)).
+- **The default: DeepSeek-V4.1-Flash-1214 on Basalt, UD-Q2_K_XL** (`deepseek-v4.1-flash-basalt-1214-ud-q2kxl-vision-256k`,
+  started by `scripts/start.sh`; also at 128K and without images): 136 prose / 146 code / 98 Slovak
+  tok/s, 5,800 tok/s cold prefill at 30K, about 120 GiB of RAM. Level with the 1017 pack within the
+  noise on every check ([details](deepseek-v4.1-flash/README.md#ud-q2_k_xl-1214-pack-2026-12-29)).
+- **DeepSeek-V4.1-Flash-1017 on Basalt, UD-Q2_K_XL** (`deepseek-v4.1-flash-basalt-ud-q2kxl-vision-256k`, the
+  default from 2026-12-11 to 2026-12-28): 137 prose / 149 code / 99 Slovak tok/s on 0.11.0. It is best or
+  level on every quality check against the UD-IQ2_XXS pack, and three points ahead of 1214 on the blind
+  Slovak sheet ([details](deepseek-v4.1-flash/README.md#ud-q2_k_xl-pack-2026-12-10)).
 - **DeepSeek-V4.1-Flash on Basalt, UD-IQ2_XXS** (`deepseek-v4.1-flash-basalt-ud-iq2xxs-vision-256k`, the
   default from 2026-11-29 to 2026-12-10; also at 128K and without images). Basalt's official UD-IQ2_XXS pack keeps
   every expert in VRAM or RAM: on Basalt 0.7.2 172 tok/s on prose, 130 on code, 89 in Slovak with
   DSpark, from the first request; 5,000 tok/s cold prefill at 30K, 6,700 at 111K. Quality level with
   Strata UD-Q8_K_XL: Slovak 83.0 against 80.2 on one sheet with two graders, GSM8K 98.3 %,
   MMLU-Pro 83.5 %, HumanEval+ 0.884. About 163 GiB of RAM; CPU on 4 P- + 16 E-cores. Its API
-  request monitor is always on (see [Basalt](#basalt)).
+  request monitor is always on (see [Basalt](#basalt)). The pack was deleted on 2026-12-29 to make room;
+  download it again to run this profile ([Setup](deepseek-v4.1-flash/README.md#setup-2)).
 - **The fastest: Qwen3.8-Flash-Next on Strata**
   (`qwen3.8-flash-next-strata-q8-vision-256k`, the default until 2026-11-29; also at 128K). Q8_0 weights,
   so close to full quality, and still fast: 151 tok/s on prose, 169 on code and 121 in
@@ -126,8 +135,8 @@ tower. Setup, profiles and measurements: [Qwen3.8 on Strata](qwen3.8-flash-next/
 
 [Basalt](https://github.com/jesdga95/basalt) is a Strata fork for Blackwell cards with its own
 DeepSeek-V4.1 engine; it reads one `.basalt` file per model. It serves the default profile with a
-UD-Q2_K_XL pack converted here from Unsloth's GGUF (0.11.0: 137 prose / 150 code / 97 Slovak tok/s,
-[UD-Q2_K_XL pack](deepseek-v4.1-flash/README.md#ud-q2_k_xl-pack-2026-12-10)); the official UD-IQ2_XXS
+UD-Q2_K_XL pack of the 1214 checkpoint converted here from Unsloth's GGUF (0.11.0: 136 prose / 146 code / 98 Slovak tok/s,
+[1214 pack](deepseek-v4.1-flash/README.md#ud-q2_k_xl-1214-pack-2026-12-29); the 1017 pack runs at the same speed); the official UD-IQ2_XXS
 pack is the fastest on English prose (172 prose / 130 code / 89 Slovak tok/s; 0.6.0 was already
 about twice the 2-bit Strata profile and four times UD-Q8_K_XL).
 Its web page at `http://HOST:8090/` shows decode and prefill rates, expert placement, the GPU,
@@ -135,7 +144,8 @@ CPU and RAM; it has no chat (use the toolkit's chat UI). Its API request monitor
 (`/api-monitor`, the last 100 prompts and answers) is always on and readable from the LAN;
 [a patch](deepseek-v4.1-flash/basalt/api-monitor-opt-in.patch) makes it opt-in but is not applied yet. It is built in `vendor-basalt-0.11.0/` (git-ignored; since 2026-12-28, prompts 5–9 % faster than 0.7.2, [measured](deepseek-v4.1-flash/README.md#basalt-0110-against-072-2026-12-28); the 0.6.0 build stays in `vendor-basalt/`). Setup and
 measurements: [DeepSeek on Basalt](deepseek-v4.1-flash/README.md#basalt-ud-iq2_xxs). An
-uncensored copy of the pack (refusal direction removed, not yet measured here) has its own four
+uncensored copy of the pack (refusal direction removed, not yet measured here; deleted here on 2026-12-29
+together with the official UD-IQ2_XXS pack, so both need downloading again) has its own four
 profiles, `deepseek-v4.1-flash-basalt-uncensored-ud-iq2xxs-*`
 ([uncensored pack](deepseek-v4.1-flash/README.md#uncensored-pack)). The official NVFP4 pack
 (`deepseek-v4.1-flash-basalt-nvfp4-*`, 428 GB) runs too, but at 60–73 tok/s: its 283 GiB of
@@ -147,7 +157,7 @@ blind-graded Slovak showed no significant gain
 
 | Script | Does |
 |---|---|
-| `scripts/start.sh` | Start the default profile: DeepSeek-V4.1-Flash on Basalt, UD-Q2_K_XL vision 256K (`deepseek-v4.1-flash-basalt-ud-q2kxl-vision-256k`) |
+| `scripts/start.sh` | Start the default profile: DeepSeek-V4.1-Flash on Basalt, 1214 UD-Q2_K_XL vision 256K (`deepseek-v4.1-flash-basalt-1214-ud-q2kxl-vision-256k`) |
 | `scripts/start-<model>-<engine>-<variant>-<context>k.sh` | Start one profile with its labelled default context (listed below) |
 | `scripts/stop.sh` | Stop the running registered profile (`--rm` also removes a Docker container) |
 | `scripts/status.sh` | Which registered profile is running, from which directory, with which checkpoint, context and KV cache |
@@ -206,6 +216,10 @@ and `-512k` = 524,288 tokens. They describe the launch defaults; explicit
 | [start-deepseek-v4.1-flash-basalt-ud-q2kxl-256k.sh](scripts/start-deepseek-v4.1-flash-basalt-ud-q2kxl-256k.sh) | DeepSeek-V4.1-Flash-1017 · Basalt, UD-Q2_K_XL pack converted from Unsloth's GGUF, DSpark, 256K; background, `HOST=0.0.0.0` for LAN |
 | [start-deepseek-v4.1-flash-basalt-ud-q2kxl-vision-128k.sh](scripts/start-deepseek-v4.1-flash-basalt-ud-q2kxl-vision-128k.sh) | DeepSeek-V4.1-Flash-1017 · Basalt, UD-Q2_K_XL pack converted from Unsloth's GGUF, DSpark, image input, 128K; background, `HOST=0.0.0.0` for LAN |
 | [start-deepseek-v4.1-flash-basalt-ud-q2kxl-vision-256k.sh](scripts/start-deepseek-v4.1-flash-basalt-ud-q2kxl-vision-256k.sh) | DeepSeek-V4.1-Flash-1017 · Basalt, UD-Q2_K_XL pack converted from Unsloth's GGUF, DSpark, image input, 256K; background, `HOST=0.0.0.0` for LAN |
+| [start-deepseek-v4.1-flash-basalt-1214-ud-q2kxl-128k.sh](scripts/start-deepseek-v4.1-flash-basalt-1214-ud-q2kxl-128k.sh) | DeepSeek-V4.1-Flash-1214 · Basalt, UD-Q2_K_XL pack of the 1214 checkpoint converted from Unsloth's GGUF, DSpark, 128K; background, `HOST=0.0.0.0` for LAN |
+| [start-deepseek-v4.1-flash-basalt-1214-ud-q2kxl-256k.sh](scripts/start-deepseek-v4.1-flash-basalt-1214-ud-q2kxl-256k.sh) | DeepSeek-V4.1-Flash-1214 · Basalt, UD-Q2_K_XL pack of the 1214 checkpoint converted from Unsloth's GGUF, DSpark, 256K; background, `HOST=0.0.0.0` for LAN |
+| [start-deepseek-v4.1-flash-basalt-1214-ud-q2kxl-vision-128k.sh](scripts/start-deepseek-v4.1-flash-basalt-1214-ud-q2kxl-vision-128k.sh) | DeepSeek-V4.1-Flash-1214 · Basalt, UD-Q2_K_XL pack of the 1214 checkpoint converted from Unsloth's GGUF, DSpark, image input, 128K; background, `HOST=0.0.0.0` for LAN |
+| [start-deepseek-v4.1-flash-basalt-1214-ud-q2kxl-vision-256k.sh](scripts/start-deepseek-v4.1-flash-basalt-1214-ud-q2kxl-vision-256k.sh) | DeepSeek-V4.1-Flash-1214 · Basalt, UD-Q2_K_XL pack of the 1214 checkpoint converted from Unsloth's GGUF, DSpark, image input, 256K (the default); background, `HOST=0.0.0.0` for LAN |
 | [start-deepseek-v4.1-flash-basalt-nvfp4-128k.sh](scripts/start-deepseek-v4.1-flash-basalt-nvfp4-128k.sh) | DeepSeek-V4.1-Flash-1017 · Basalt, official NVFP4 pack (about the release's own 4-bit experts), DSpark, 128K; background, `HOST=0.0.0.0` for LAN |
 | [start-deepseek-v4.1-flash-basalt-nvfp4-256k.sh](scripts/start-deepseek-v4.1-flash-basalt-nvfp4-256k.sh) | DeepSeek-V4.1-Flash-1017 · Basalt, official NVFP4 pack (about the release's own 4-bit experts), DSpark, 256K; background, `HOST=0.0.0.0` for LAN |
 | [start-deepseek-v4.1-flash-basalt-nvfp4-vision-128k.sh](scripts/start-deepseek-v4.1-flash-basalt-nvfp4-vision-128k.sh) | DeepSeek-V4.1-Flash-1017 · Basalt, official NVFP4 pack (about the release's own 4-bit experts), DSpark, image input, 128K; background, `HOST=0.0.0.0` for LAN |
@@ -227,7 +241,7 @@ scripts/stop.sh
 The workstation uses the user service
 [rtx-llm.service](common/systemd/rtx-llm.service), which calls
 `scripts/start.sh --host 0.0.0.0` (since 2026-10-21 also the script's own default). It starts the
-default profile, DeepSeek-V4.1-Flash on Basalt (UD-Q2_K_XL, vision, 256K), on port 8090,
+default profile, DeepSeek-V4.1-Flash-1214 on Basalt (UD-Q2_K_XL, vision, 256K), on port 8090,
 accessible locally and from the LAN. Since 2026-11-29 the unit is `Type=oneshot` with
 `RemainAfterExit=yes` and `scripts/stop.sh` as `ExecStop`, because the Basalt launcher returns
 once its server is loaded; `TimeoutStartSec=1800` covers a cold read of the 344 GB pack.
@@ -329,7 +343,7 @@ See [bench/README.md](bench/README.md).
 │   └── strata/                  Q8/Q6 Python launchers, historical 0.1.39 patches, comparison
 ├── qwen3.6-27b/                  README.md, docs/profiles/, sglang/bf16/
 ├── qwen3.8-27b/                  README.md, docs/profiles/, sglang/bf16/
-├── deepseek-v4.1-flash/          README.md, native/ (launcher, stop, expert mlock helper), xolotl/ (XQ launcher, vision variant, encoder patch), strata/ (UD-Q8_K_XL launcher), basalt/ (UD-IQ2_XXS, UD-Q2_K_XL, NVFP4 and uncensored packs)
+├── deepseek-v4.1-flash/          README.md, native/ (launcher, stop, expert mlock helper), xolotl/ (XQ launcher, vision variant, encoder patch), strata/ (UD-Q8_K_XL launcher), basalt/ (UD-IQ2_XXS, UD-Q2_K_XL 1017 and 1214, NVFP4 and uncensored packs)
 ├── bench/                        decode, prefill, EvalPlus, language samples — any engine
 ├── ui/                           README.md, local chat UI
 ├── models/                       checkpoints (not tracked)
