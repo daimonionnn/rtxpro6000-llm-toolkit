@@ -8,25 +8,30 @@ the Engram fit in 96 GB of VRAM: the profiles here keep the shared weights and t
 experts of the last layers on the GPU, the experts of the first layers in RAM, and
 read the Engram from the SSD.
 
-**The project default since 2026-12-29 is `deepseek-v4.1-flash-basalt-1214-ud-q2kxl-vision-256k`**
-(`scripts/start.sh`, also the boot service): the December checkpoint, DeepSeek-V4.1-Flash-1214, on
-[Basalt](#basalt-ud-iq2_xxs) 0.11.0 with a [UD-Q2_K_XL pack](#ud-q2_k_xl-1214-pack-2026-12-29)
-converted here from Unsloth's GGUF: 136 prose / 146 code / 98 Slovak tok/s, ~5,800 tok/s prefill at
-30K, every expert in VRAM or RAM (107.5 GiB of them in RAM), images, 256K. It was chosen to run the
-newer checkpoint. Its quality is level with the 1017 pack within the noise (Slovak three points
-lower on one blind sheet). From 2026-12-11 to 2026-12-28 the default was the 1017
+**The project default since 2026-12-30 is `deepseek-v4.1-flash-basalt-1214-ud-iq1m-vision-256k`**
+(`scripts/start.sh`, also the boot service). It runs the December checkpoint, DeepSeek-V4.1-Flash-1214, on
+[Basalt](#basalt-ud-iq2_xxs) 0.11.0 with the official [UD-IQ1_M pack](#ud-iq1_m-1214-pack-2026-12-29):
+199 prose / 212 code / 122 Slovak tok/s, ~6,700 tok/s prefill at 30K, all experts in RAM with hot copies
+on the card (about 141 GiB of RAM), images, 256K. It is on trial for daily use for a few days. In the
+measured checks it is level with UD-Q2_K_XL on code and GSM8K, five points lower in Slovak, and more
+often cut off on long reasoning.
+
+On 2026-12-29 the default was the 1214 [UD-Q2_K_XL pack](#ud-q2_k_xl-1214-pack-2026-12-29)
+(`deepseek-v4.1-flash-basalt-1214-ud-q2kxl-vision-256k`): 136 prose / 146 code / 98 Slovak tok/s and
+better Slovak, the choice when quality matters more than speed. From 2026-12-11 to 2026-12-28 the default was the 1017
 [UD-Q2_K_XL pack](#ud-q2_k_xl-pack-2026-12-10) (`deepseek-v4.1-flash-basalt-ud-q2kxl-vision-256k`,
 the same speed). Before that, from 2026-11-29 to 2026-12-10, it was the official UD-IQ2_XXS pack,
 which is 24 % faster on English prose.
 
 ```bash
 scripts/start.sh                       # the default, on 0.0.0.0 (LAN)
-HOST=0.0.0.0 scripts/start-deepseek-v4.1-flash-basalt-1214-ud-q2kxl-vision-256k.sh   # the same profile directly
+HOST=0.0.0.0 scripts/start-deepseek-v4.1-flash-basalt-1214-ud-iq1m-vision-256k.sh   # the same profile directly
 ```
 
 | Profile | Engine | Experts | Decode | Slovak blind score |
 |---|---|---|---:|---:|
-| **`deepseek-v4.1-flash-basalt-1214-ud-q2kxl-vision-256k`** (the project default; + `-vision-128k`, `-128k`, `-256k`) | Basalt 0.11.0 | 1214 checkpoint, Unsloth UD-Q2_K_XL (pack converted here) | **136–146 tok/s** with DSpark (Slovak ~98) ([1214](#ud-q2_k_xl-1214-pack-2026-12-29)) | 71.3⁹ |
+| `deepseek-v4.1-flash-basalt-1214-ud-q2kxl-vision-256k` (the default on 2026-12-29; + `-vision-128k`, `-128k`, `-256k`) | Basalt 0.11.0 | 1214 checkpoint, Unsloth UD-Q2_K_XL (pack converted here) | **136–146 tok/s** with DSpark (Slovak ~98) ([1214](#ud-q2_k_xl-1214-pack-2026-12-29)) | 71.3⁹ |
+| **`deepseek-v4.1-flash-basalt-1214-ud-iq1m-vision-256k`** (the project default since 2026-12-30; + `-vision-128k`, `-128k`, `-256k`) | Basalt 0.11.0 | 1214 checkpoint, Unsloth UD-IQ1_M (official Basalt pack) | **199–212 tok/s** with DSpark (Slovak ~122) ([UD-IQ1_M](#ud-iq1_m-1214-pack-2026-12-29)) | 67.2¹¹ |
 | `deepseek-v4.1-flash-basalt-ud-q2kxl-vision-256k` (the default 2026-12-11..12-28; + `-vision-128k`, `-128k`, `-256k`) | Basalt 0.11.0 | Unsloth UD-Q2_K_XL (pack converted here) | **137–149 tok/s** with DSpark (Slovak ~99) ([UD-Q2_K_XL](#ud-q2_k_xl-pack-2026-12-10)) | 76.8⁸ |
 | `deepseek-v4.1-flash-basalt-ud-iq2xxs-vision-256k`¹⁰ (the default until 2026-12-10; + `-vision-128k`, `-128k`, `-256k`) | Basalt 0.11.0 (measured on 0.7.2) | Unsloth UD-IQ2_XXS (official Basalt pack) | **130–172 tok/s** with DSpark (Slovak ~90) | 83.0⁶ |
 | `deepseek-v4.1-flash-basalt-uncensored-ud-iq2xxs-vision-256k`¹⁰ (+ `-vision-128k`, `-128k`, `-256k`) | Basalt 0.11.0 | the same pack with a refusal-direction edit ([uncensored](#uncensored-pack)) | not yet measured (expected as the official pack) | not yet graded |
@@ -79,6 +84,9 @@ comparable with the 2026-11-29 sheet); see [NVFP4 quality](#nvfp4-quality-2026-1
 ¹⁰ Pack not on disk: the official 1017 UD-IQ2_XXS pack and klee100's uncensored copy were deleted on
 2026-12-29 to make room for the 1214 packs. The launchers and results are kept; download the packs
 again ([Setup](#setup-2)) to run these profiles.
+
+¹¹ Two graders, three sets, on the 2026-12-30 sheet, where the 1214 UD-Q2_K_XL pack scores 72.2; see
+[UD-IQ1_M 1214 pack](#ud-iq1_m-1214-pack-2026-12-29).
 
 The llama.cpp profiles are much slower than the Qwen3.8 Strata profiles (~140 tok/s)
 and write the best Slovak measured on this machine; see [results](#results). The Xolotl
@@ -1235,10 +1243,10 @@ UD-IQ1_M and native MXFP4 packs of 1214
 but no UD-Q2_K_XL one.
 
 ```bash
-HOST=0.0.0.0 scripts/start-deepseek-v4.1-flash-basalt-1214-ud-q2kxl-vision-256k.sh   # the default; + -vision-128k, -128k, -256k
+HOST=0.0.0.0 scripts/start-deepseek-v4.1-flash-basalt-1214-ud-q2kxl-vision-256k.sh   # + -vision-128k, -128k, -256k
 ```
 
-**The project default since 2026-12-29.** This was the owner's choice, to run the newer checkpoint: no check
+**The project default on 2026-12-29** (then [UD-IQ1_M](#ud-iq1_m-1214-pack-2026-12-29)). This was the owner's choice, to run the newer checkpoint: no check
 below is significantly better or worse than 1017, and on the blind Slovak sheet 1214 scores three points lower.
 
 Speed on Basalt 0.11.0, vision 128K, 4 P + 16 E cores, x16, DDR5-6200, `balanced` power profile,
@@ -1310,6 +1318,80 @@ vendor-basalt-0.11.0/.venv/bin/python vendor-basalt-0.11.0/tools/convert/convert
 
 The converter warns that it keeps the GGUF's `unsloth` metadata without reading it; this is harmless.
 
+### UD-IQ1_M 1214 pack (2026-12-29)
+
+[Basalt's official 1214 UD-IQ1_M pack](https://huggingface.co/jesdga/DeepSeek-V4.1-Flash-1214-Basalt)
+(260 GB; sha256 `2417c22e6485749cff27a308d6816ef6a02f1ca95412877e2110f5709846b4c3` at revision `1e350a44`)
+holds Unsloth's 1214 UD-IQ1_M experts as published, the IQ4_NL Engram table, the 1214 DSpark drafter and
+the BF16 vision projector. For 1017, Basalt measured a wikitext KLD against BF16 of 0.278 for UD-IQ1_M and
+0.150 for UD-Q2_K_XL. The pack is smaller, so all its experts fit in page-locked RAM (123.1 GiB). Basalt
+copies the hot ones into the free VRAM: `expert homes of 384 per layer: main card 0, … RAM 384, file 0;
+main card copies 262`. The 1214 UD-Q2_K_XL pack keeps 152 a layer on the card and 232 in RAM.
+
+```bash
+HOST=0.0.0.0 scripts/start-deepseek-v4.1-flash-basalt-1214-ud-iq1m-vision-256k.sh   # the default; + -vision-128k, -128k, -256k
+```
+
+Speed on Basalt 0.11.0, vision 128K, 500 W, 4 P + 16 E cores, x16, DDR5-6200, `balanced` power profile.
+The table shows two fresh starts of UD-IQ1_M, with a third start of the 1214 UD-Q2_K_XL pack as a control
+in the same session:
+
+| 1214 pack | Prose | Python | Slovak | Prefill 3.8K / 30K / 111K | TTFT at 111K | Load |
+|---|---:|---:|---:|---:|---:|---:|
+| UD-Q2_K_XL (the default on 2026-12-29) | 136 | 145 | 97 | 2,694 / 5,824 / 7,687 tok/s | 14.5 s | 35 s |
+| **UD-IQ1_M** | **199** | **212** | **122** | **3,768 / 6,705 / 7,924 tok/s** | **14.0 s** | **25 s** |
+| change | +46 % | +46 % | +26 % | +40 / +15 / +3 % | −3 % | |
+
+- Decode is the clearest gain: with every expert resident on the card or copied there, fewer of them run
+  on the CPU. Prose and Slovak agree within 1–2 % between the two starts; single code runs
+  range from 188 to 225 tok/s.
+- During decode the GPU draws about 482 W (UD-Q2_K_XL: 458 W). With the 256K vision profile loaded,
+  `free` shows about 141 GiB in use.
+- Image input works on the 256K vision profile (`bench/vision_smoke.py`, `vision-a.png`: code 8426, red
+  square, blue circle, green triangle).
+
+Quality on the `1214-ud-iq1m-vision-128k` profile (2026-12-30), greedy, thinking off, with the same seeded
+questions and tasks as the 1214 UD-Q2_K_XL run:
+
+| | UD-IQ1_M | UD-Q2_K_XL | only IQ1_M / only Q2_K_XL right |
+|---|---:|---:|---|
+| GSM8K (300) | **293 (97.7 %)** | 292 | 4 / 3, McNemar p = 1.0 |
+| MMLU-Pro (600) | 485 (80.8 %) | **496** | 15 / 26, p = 0.12 |
+| HumanEval / HumanEval+ (164) | 0.970 / **0.921** | 0.970 / 0.915 | 3 / 2 (plus tests), p = 1.0 |
+| MBPP / MBPP+ (378) | 0.923 / 0.794 | **0.934 / 0.796** | 9 / 10 (plus tests), p = 1.0 |
+| Slovak, two blind graders, 3 sets (0–100) | 67.2 | **72.2** | five points, about the spread between sets |
+
+- None of the differences is significant. The MMLU-Pro gap has a clear cause: 21 UD-IQ1_M answers ran into
+  the 4,096-token limit, against 2 for UD-Q2_K_XL. Most were engineering, math and chemistry questions, and
+  UD-Q2_K_XL got 8 of them right. In 6 of the 21 the reasoning loops on the same lines; in the rest it keeps
+  reconsidering. Four MBPP solutions were cut off as well.
+- Slovak sheet `blind-20261230-160201`: the three UD-IQ1_M sets beside the three 1214 UD-Q2_K_XL sets of
+  2026-12-29:
+
+  | Set | IQ1_M, grader 1 / 2 | IQ1_M mean | Q2_K_XL, grader 1 / 2 | Q2_K_XL mean |
+  |---|---:|---:|---:|---:|
+  | greedy | 72 / 72 | 72.0 | 77 / 78 | **77.5** |
+  | seed 1 | 68 / 67 | 67.5 | 69 / 68 | 68.5 |
+  | seed 2 | 61 / 63 | 62.0 | 70 / 71 | 70.5 |
+
+  The two graders agree within two points on every set. UD-IQ1_M loses most on inflection (5.3 against
+  9.8 a set). Its three answers mislabel a case, write "K mesta" and "Medzi mesta", or correct themselves in
+  mid-list, while all three UD-Q2_K_XL answers are correct. It also loses on the story (5.3 against 7.2),
+  the idioms (4.8 against 5.5) and the summary. It is ahead on the code explanation (7.3 against 6.0) and
+  slightly on explain and grammar-fix. Both write the same translations and number agreement.
+  UD-Q2_K_XL scores 72.2 here against 71.3 on the 2026-12-29 sheet.
+- Verdict: about half again as fast on decode, and level on code and GSM8K. It is weaker on Slovak
+  (five points, mostly inflection) and on long reasoning, where it runs out of tokens more often. The
+  owner made it the project default on 2026-12-30, to try it in daily use for a few days.
+  `deepseek-v4.1-flash-basalt-1214-ud-q2kxl-vision-256k` remains the choice for the best Slovak.
+- Run times: GSM8K 6 min, MMLU-Pro 31 min, HumanEval + MBPP 22 min, three Slovak sets 1.5 min.
+- Logs: `logs/quality-1214-ud-iq1m.log`, `logs/qa-accuracy/ds41-basalt-0.11.0-1214-ud-iq1m/`,
+  `logs/evalplus/ds41-basalt-0.11.0-1214-ud-iq1m/`,
+  `logs/language-samples/sk/ds41-basalt-0.11.0-1214-ud-iq1m-vision-1230-*.json`,
+  `logs/language-samples/sk/blind-20261230-160201{,-key,-grader1,-grader2}.md`.
+- Logs: `logs/basalt-comparison/basalt-0.11.0-1214-ud-iq1m-1229-500w-{a,b}.txt`,
+  `basalt-0.11.0-1214-ud-q2kxl-1229-500w-c.txt`, `logs/strata-vision/ds41-basalt-0.11.0-1214-ud-iq1m.json`.
+
 ## Quality checks, UD-Q8_K_XL on Strata
 
 `bench/qa_accuracy.py` and `bench/evalplus_codegen.py` on 2026-10-28, greedy, thinking off,
@@ -1380,8 +1462,10 @@ Sheet, key and grades: `logs/language-samples/sk/blind-20261103-100418{,-key,-gr
       default since 2026-12-11 ([UD-Q2_K_XL pack](#ud-q2_k_xl-pack-2026-12-10)).
 - [x] UD-Q2_K_XL pack of the 1214 checkpoint: speed, all quality checks, image input; the default
       since 2026-12-29 ([1214](#ud-q2_k_xl-1214-pack-2026-12-29)).
-- [ ] Official 1214 UD-IQ1_M pack (260 GB, faster with fewer experts in RAM): speed against the 1214
-      UD-Q2_K_XL pack, then quality if it is clearly faster.
+- [x] Official 1214 UD-IQ1_M pack: speed against the 1214 UD-Q2_K_XL pack, +46 % prose and code decode
+      ([UD-IQ1_M](#ud-iq1_m-1214-pack-2026-12-29), 2026-12-29).
+- [x] 1214 UD-IQ1_M quality: level on code and GSM8K, Slovak five points lower, more MMLU-Pro answers
+      cut off at 4,096 tokens ([UD-IQ1_M](#ud-iq1_m-1214-pack-2026-12-29), 2026-12-30).
 - [ ] florian862-art's STQ-FullLoopCoda pack (KLD 0.1518, ~279 GiB) against UD-Q2_K_XL.
 
 - [x] Blind-grade Basalt's Slovak sets beside the 2026-11-03 sheet (two graders, 2026-11-29).
