@@ -1,5 +1,5 @@
 [Unit]
-Description=RTX PRO 6000 toolkit default model (scripts/start.sh; DeepSeek-V4.1-Flash on Basalt since 2026-11-29, UD-Q2_K_XL since 2026-12-11, the 1214 checkpoint since 2026-12-29, its UD-IQ1_M pack since 2026-12-30)
+Description=RTX PRO 6000 toolkit default model (scripts/start.sh; DeepSeek-V4.1-Flash on Basalt since 2026-11-29, UD-Q2_K_XL since 2026-12-11, the 1214 checkpoint since 2026-12-29, UD-IQ1_M on trial 2026-12-30..2027-01-01)
 After=network-online.target
 StartLimitIntervalSec=600
 StartLimitBurst=3
