@@ -13,6 +13,8 @@ for p in $running; do
   echo "== $p"
   if [[ "$p" == qwen3.8-flash-next-strata-* ]]; then
     python3 "$STRATA_LIFECYCLE" stop
+  elif [[ "$p" == qwen3.8-flash-next-basalt-* ]]; then
+    "$ROOT/qwen3.8-flash-next/basalt/stop.sh"
   elif [[ "$p" == qwen3.8-flash-next-ik-* ]]; then
     "$ROOT/qwen3.8-flash-next/ikllama/stop.sh"
   elif [[ "$p" == deepseek-v4.1-flash-* ]]; then

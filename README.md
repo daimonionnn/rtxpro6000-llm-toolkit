@@ -44,7 +44,7 @@ the foreground; Ctrl+C or `scripts/stop.sh` stops it. See [Strata setup](qwen3.8
 
 | Model | Profiles | Engines | Details |
 |---|---|---|---|
-| **Qwen3.8-Flash-Next** — 180B MoE, ~6B active, 262K native context | 18 | SGLang, vLLM, ExLlamaV3, Strata | [qwen3.8-flash-next/README.md](qwen3.8-flash-next/README.md) |
+| **Qwen3.8-Flash-Next** — 180B MoE, ~6B active, 262K native context | 27 | SGLang, vLLM, ExLlamaV3, ik_llama.cpp, Strata, Basalt (native) | [qwen3.8-flash-next/README.md](qwen3.8-flash-next/README.md) |
 | **Qwen3.6-27B** — dense 27B, 262K context, BF16 reference | 1 | SGLang | [qwen3.6-27b/README.md](qwen3.6-27b/README.md) |
 | **Qwen3.8-27B** — dense 27B, 262K context, BF16 reference | 1 | SGLang | [qwen3.8-27b/README.md](qwen3.8-27b/README.md) |
 | **DeepSeek-V4.1-Flash** (1017 and 1214) — 552B MoE, 16B active for output, Engram on SSD | 38 | llama.cpp PR, ik_llama.cpp, Xolotl, Strata (native), Basalt (native) | [deepseek-v4.1-flash/README.md](deepseek-v4.1-flash/README.md) |
@@ -86,7 +86,12 @@ details are with each model: [Qwen3.8-Flash-Next](qwen3.8-flash-next/docs/result
   MMLU-Pro 83.5 %, HumanEval+ 0.884. About 163 GiB of RAM; CPU on 4 P- + 16 E-cores. Its API
   request monitor is always on (see [Basalt](#basalt)). The pack was deleted on 2026-12-29 to make room;
   download it again to run this profile ([Setup](deepseek-v4.1-flash/README.md#setup-2)).
-- **The fastest: Qwen3.8-Flash-Next on Strata**
+- **The fastest: Qwen3.8-Flash-Next on Basalt** (`qwen3.8-flash-next-basalt-nvfp4-dq6k-vision-256k`, since
+  2027-01-01; also at 128K and text-only). The official NVFP4-DQ6_K pack (NVIDIA's NVFP4 experts, Q6_K dense) on
+  the same Basalt 0.11.0 build as DeepSeek: 397 tok/s on prose, 522 on code and 308 in Slovak with MTP, 2.5 s to
+  the first token at 32K and 9.3 s at 128K, images, 256K context; every expert fits on the card, ~23 GiB of RAM,
+  loads in 15 s. No scored quality run yet ([details](qwen3.8-flash-next/docs/profiles/basalt-nvfp4-dq6k.md)).
+- **Qwen3.8-Flash-Next on Strata**
   (`qwen3.8-flash-next-strata-q8-vision-256k`, the default until 2026-11-29; also at 128K). Q8_0 weights,
   so close to full quality, and still fast: 151 tok/s on prose, 169 on code and 121 in
   Slovak with MTP, about 6,400 tok/s cold prefill at 32–120K and a full ~233K prompt in
@@ -192,6 +197,10 @@ and `-512k` = 524,288 tokens. They describe the launch defaults; explicit
 | `start-qwen3.8-flash-next-vllm-awq-w4a16-g32-uncensored-256k.sh` | vLLM, official image + FP8 PLE patch, leoncca's uncensored AWQ W4A16 group 32 |
 | `start-qwen3.8-flash-next-exllamav3-exl3-5.05bpw-256k.sh` | ExLlamaV3 via TabbyAPI, EXL3 5.05 bpw, n-gram table in RAM, MTP |
 | `start-qwen3.8-flash-next-vllm-fp8-offload-256k.sh` | vLLM, official image, official FP8, 50 GiB of experts and the PLE table in RAM |
+| [start-qwen3.8-flash-next-basalt-nvfp4-dq6k-128k.sh](scripts/start-qwen3.8-flash-next-basalt-nvfp4-dq6k-128k.sh) | Basalt 0.11.0, official NVFP4-DQ6_K pack, MTP, 128K context |
+| [start-qwen3.8-flash-next-basalt-nvfp4-dq6k-256k.sh](scripts/start-qwen3.8-flash-next-basalt-nvfp4-dq6k-256k.sh) | Basalt 0.11.0, official NVFP4-DQ6_K pack, MTP, 256K context |
+| [start-qwen3.8-flash-next-basalt-nvfp4-dq6k-vision-128k.sh](scripts/start-qwen3.8-flash-next-basalt-nvfp4-dq6k-vision-128k.sh) | Basalt 0.11.0, official NVFP4-DQ6_K pack, MTP, image input, 128K context |
+| [start-qwen3.8-flash-next-basalt-nvfp4-dq6k-vision-256k.sh](scripts/start-qwen3.8-flash-next-basalt-nvfp4-dq6k-vision-256k.sh) | Basalt 0.11.0, official NVFP4-DQ6_K pack, MTP, image input, 256K context |
 | [start-qwen3.8-flash-next-strata-q8-128k.sh](scripts/start-qwen3.8-flash-next-strata-q8-128k.sh) | Strata Q8_0, native engine, MTP, 128K context; foreground |
 | [start-qwen3.8-flash-next-strata-q6-128k.sh](scripts/start-qwen3.8-flash-next-strata-q6-128k.sh) | Strata Q6_K/Q8_0, MTP, 128K context; foreground |
 | [start-qwen3.8-flash-next-strata-q8-256k.sh](scripts/start-qwen3.8-flash-next-strata-q8-256k.sh) | Strata Q8_0, MTP, 256K context; foreground |

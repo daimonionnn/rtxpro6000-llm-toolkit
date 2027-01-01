@@ -17,6 +17,7 @@ directory; `--model` can point its launcher at another location.
 |---|---|---|---|---|---|
 | [RadixArk/Qwen3.8-Flash-Next-NVFP4](https://huggingface.co/RadixArk/Qwen3.8-Flash-Next-NVFP4) @ `7b719225242a` | NVFP4 W4A4, 4.50 bits | BF16 | FP8 | 125.9 GiB | `sglang-nvfp4-*` |
 | [dealignai/Qwen3.8-Flash-Next-ABLITERATED-NVFP4](https://huggingface.co/dealignai/Qwen3.8-Flash-Next-ABLITERATED-NVFP4) @ `be794b99` — abliterated | NVFP4 W4A4, 4.50 bits | BF16 | FP8 | 125.9 GiB | `sglang-nvfp4-ram-official-abliterated` |
+| [jesdga/Qwen3.8-Flash-Next-Basalt](https://huggingface.co/jesdga/Qwen3.8-Flash-Next-Basalt) @ `b6a69448`, `NVFP4-DQ6_K` | NVIDIA NVFP4, 4.50 bits (8-bit activations in decode) | Q6_K dense, Q8_0 head | in the pack | 122.6 GiB | `basalt-nvfp4-dq6k*` |
 | [wtdcode/Qwen3.8-Flash-Next-AWQ-W4A16](https://huggingface.co/wtdcode/Qwen3.8-Flash-Next-AWQ-W4A16) @ `0939125b` | INT4 W4A16 g128, 4.13 bits | BF16 | BF16 | 168.3 GiB | `vllm-awq-w4a16` |
 | [cyankiwi/Qwen3.8-Flash-Next-AWQ-INT4](https://huggingface.co/cyankiwi/Qwen3.8-Flash-Next-AWQ-INT4) @ `d39638a0` | INT4 W4A16 g32 asymmetric, 4.63 bits | BF16 | BF16 | 175.3 GiB | `vllm-awq-w4a16-g32` |
 | [leoncca/Qwen3.8-Flash-Next-Uncensored-AWQ-g32](https://huggingface.co/leoncca/Qwen3.8-Flash-Next-Uncensored-AWQ-g32) @ `fa561462` — uncensored | INT4 AWQ g32, zero points, 4.65 bits | BF16 | FP8 | 128.6 GiB | `vllm-awq-w4a16-g32-uncensored` |
@@ -35,10 +36,10 @@ The main Qwen3.8 profile is **Strata Q8 vision 256K**, profile
 default (`scripts/start.sh`, started at boot) from 2026-10-28 to 2026-11-29; since then the
 default is DeepSeek-V4.1-Flash on Basalt ([README](../README.md)).
 
-One at a time, each on `http://127.0.0.1:8090/v1` by default. All 18 profiles
+One at a time, each on `http://127.0.0.1:8090/v1` by default. All 27 registered profiles
 start with `scripts/start-qwen3.8-flash-next-<engine>-<variant>-<context>k.sh` at the toolkit
 root and are managed by `scripts/status.sh` and `scripts/stop.sh`.
-SGLang, vLLM and TabbyAPI advertise model `Qwen3.8-Flash-Next`. Strata advertises
+SGLang, vLLM and TabbyAPI advertise model `Qwen3.8-Flash-Next`. Strata and Basalt advertise
 its full profile ID: `qwen3.8-flash-next-strata-q8-128k` or `...-q6`, with `-256k`
 for the larger-context variants. Vision variants insert `-vision` after the
 quantization name, e.g. `qwen3.8-flash-next-strata-q8-vision-256k`. Strata launchers share the `strata/` directory
@@ -57,6 +58,7 @@ filename convention.
 | [`sglang-nvfp4-ram-official`](docs/profiles/sglang-nvfp4-ram-official.md) | SGLang, official image | NVFP4 W4A4 | pinned RAM | 262,144 | 258–260 | ~65 GB |
 | [`sglang-nvfp4-ram-pennyroyal`](docs/profiles/sglang-nvfp4-ram-pennyroyal.md) | SGLang fork, native | NVFP4 W4A4 | pinned RAM | **524,288** | 235–254 | ~65 GB |
 | [`sglang-nvfp4-ram-official-abliterated`](docs/profiles/sglang-nvfp4-ram-official-abliterated.md) | SGLang, official image | NVFP4 W4A4, abliterated | pinned RAM | 262,144 | 200–216 | ~65 GB |
+| [`basalt-nvfp4-dq6k-vision-256k`](docs/profiles/basalt-nvfp4-dq6k.md) (also 128K, text-only) | Basalt 0.11.0, native | NVFP4 experts, Q6_K dense, MTP | pinned RAM | 262,144 | **397 prose, 522 code, 308 Slovak** | ~23 GiB |
 | [`vllm-awq-w4a16`](docs/profiles/vllm-awq-w4a16.md) | vLLM preview image | INT4 W4A16 g128 | RAM | 262,144 | 102–103 | ~115 GB |
 | [`vllm-awq-w4a16-g32`](docs/profiles/vllm-awq-w4a16-g32.md) | vLLM preview image | INT4 W4A16 g32 | RAM | 262,144 | 110 | ~115 GB |
 | [`vllm-awq-w4a16-g32-uncensored`](docs/profiles/vllm-awq-w4a16-g32-uncensored.md) | vLLM preview image + PLE patch | INT4 AWQ g32, uncensored | RAM, FP8 | 262,144 | 110 | ~50 GB (est.) |
@@ -251,6 +253,7 @@ qwen3.8-flash-next/
 │   ├── nvfp4-ram-pennyroyal/     launcher + stop, build, NIXL build, host shim
 │   ├── build-local-image/        Docker image for nvfp4-nvme and nvfp4-ram (vendored yepapa-nest recipe)
 │   └── pennyroyal-fork/          fork checkout + venv, created by its build.sh (not tracked)
+├── basalt/                      serve.sh + stop.sh, one launcher per context/vision variant
 ├── vllm/
 │   ├── awq-w4a16/                launcher + stop
 │   ├── awq-w4a16-g32/            launcher + stop

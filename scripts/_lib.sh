@@ -4,6 +4,7 @@ CONTAINER=rtxpro6000-llm   # every Docker profile runs as this one container
 NATIVE_PIDFILE="$ROOT/qwen3.8-flash-next/sglang/nvfp4-ram-pennyroyal/server.pid"
 DEEPSEEK_DIR="$ROOT/deepseek-v4.1-flash/native"
 IKLLAMA_DIR="$ROOT/qwen3.8-flash-next/ikllama"
+QWEN_BASALT_DIR="$ROOT/qwen3.8-flash-next/basalt"
 STRATA_LIFECYCLE="$ROOT/qwen3.8-flash-next/strata/lifecycle.py"
 
 # Registry: id | directory | launcher | checkpoint (under models/) | description | default context.
@@ -22,6 +23,10 @@ PROFILES=(
   "qwen3.8-flash-next-strata-q6-vision-256k|qwen3.8-flash-next/strata|run_q6_vision_256k.py|Qwen3.8-Flash-Next-Q6_K-GGUF|Qwen3.8-Flash-Next · Strata, Q6, BF16 GPU vision, MTP, 256K context|262144"
   "qwen3.8-flash-next-strata-q8-abliterated-128k|qwen3.8-flash-next/strata|run_q8_abliterated_128k.py|Qwen3.8-Flash-Next-Abliterated-Q8_0-GGUF|Qwen3.8-Flash-Next · Strata, abliterated Q8_0 (windowsxp811203), MTP, 128K context|131072"
   "qwen3.8-flash-next-strata-q8-abliterated-vision-128k|qwen3.8-flash-next/strata|run_q8_abliterated_vision_128k.py|Qwen3.8-Flash-Next-Abliterated-Q8_0-GGUF|Qwen3.8-Flash-Next · Strata, abliterated Q8_0 (windowsxp811203), BF16 GPU vision, MTP, 128K context|131072"
+  "qwen3.8-flash-next-basalt-nvfp4-dq6k-128k|qwen3.8-flash-next/basalt|serve-nvfp4-dq6k-128k.sh|Qwen3.8-Flash-Next-Basalt|Qwen3.8-Flash-Next · Basalt, official NVFP4-DQ6_K pack (NVIDIA NVFP4 experts, Q6_K dense), MTP, hot experts in VRAM, the rest in RAM, 128K context|131072"
+  "qwen3.8-flash-next-basalt-nvfp4-dq6k-256k|qwen3.8-flash-next/basalt|serve-nvfp4-dq6k-256k.sh|Qwen3.8-Flash-Next-Basalt|Qwen3.8-Flash-Next · Basalt, official NVFP4-DQ6_K pack (NVIDIA NVFP4 experts, Q6_K dense), MTP, hot experts in VRAM, the rest in RAM, 256K context|262144"
+  "qwen3.8-flash-next-basalt-nvfp4-dq6k-vision-128k|qwen3.8-flash-next/basalt|serve-nvfp4-dq6k-vision-128k.sh|Qwen3.8-Flash-Next-Basalt|Qwen3.8-Flash-Next · Basalt, official NVFP4-DQ6_K pack (NVIDIA NVFP4 experts, Q6_K dense), MTP, image input (--vision dynamic), hot experts in VRAM, the rest in RAM, 128K context|131072"
+  "qwen3.8-flash-next-basalt-nvfp4-dq6k-vision-256k|qwen3.8-flash-next/basalt|serve-nvfp4-dq6k-vision-256k.sh|Qwen3.8-Flash-Next-Basalt|Qwen3.8-Flash-Next · Basalt, official NVFP4-DQ6_K pack (NVIDIA NVFP4 experts, Q6_K dense), MTP, image input (--vision dynamic), hot experts in VRAM, the rest in RAM, 256K context|262144"
   "qwen3.8-flash-next-ik-q8-vision-128k|qwen3.8-flash-next/ikllama|serve-q8-vision-128k.sh|Qwen3.8-Flash-Next-Q8_0-GGUF|Qwen3.8-Flash-Next · ik_llama.cpp via ik-llama-toolkit, Q8_0 (same file as Strata Q8), GPU vision, 128K context|131072"
   "qwen3.8-flash-next-ik-q8-vision-256k|qwen3.8-flash-next/ikllama|serve-q8-vision-256k.sh|Qwen3.8-Flash-Next-Q8_0-GGUF|Qwen3.8-Flash-Next · ik_llama.cpp via ik-llama-toolkit, Q8_0 (same file as Strata Q8), GPU vision, 256K context|262144"
   "qwen3.8-flash-next-ik-q8-mtp-vision-128k|qwen3.8-flash-next/ikllama|serve-q8-mtp-vision-128k.sh|Qwen3.8-Flash-Next-Q8_0-GGUF|Qwen3.8-Flash-Next · ik_llama.cpp via ik-llama-toolkit, Q8_0 (same file as Strata Q8), MTP draft head, GPU vision, 128K context|131072"
@@ -101,7 +106,7 @@ profile_field() {
 }
 
 # Print serving profiles: Strata from PID/start-time state, native pennyroyal,
-# DeepSeek and ik_llama.cpp from their PID files, Docker from the container's rtxpro6000-llm.profile label.
+# DeepSeek, Qwen3.8 Basalt and ik_llama.cpp from their PID files, Docker from the container's rtxpro6000-llm.profile label.
 running_profiles() {
   python3 "$STRATA_LIFECYCLE" running
   if [ -f "$NATIVE_PIDFILE" ] && kill -0 "$(cat "$NATIVE_PIDFILE")" 2>/dev/null; then
@@ -109,6 +114,9 @@ running_profiles() {
   fi
   if [ -f "$DEEPSEEK_DIR/server.pid" ] && kill -0 "$(cat "$DEEPSEEK_DIR/server.pid")" 2>/dev/null; then
     cat "$DEEPSEEK_DIR/server.profile" 2>/dev/null || echo deepseek-v4.1-flash-unknown
+  fi
+  if [ -f "$QWEN_BASALT_DIR/server.pid" ] && kill -0 "$(cat "$QWEN_BASALT_DIR/server.pid")" 2>/dev/null; then
+    cat "$QWEN_BASALT_DIR/server.profile" 2>/dev/null || echo qwen3.8-flash-next-basalt-unknown
   fi
   if [ -f "$IKLLAMA_DIR/server.pid" ] && kill -0 "$(cat "$IKLLAMA_DIR/server.pid")" 2>/dev/null; then
     cat "$IKLLAMA_DIR/server.profile" 2>/dev/null || echo qwen3.8-flash-next-ik-unknown
