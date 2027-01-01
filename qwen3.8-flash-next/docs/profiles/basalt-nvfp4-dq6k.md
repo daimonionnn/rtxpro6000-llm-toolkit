@@ -6,8 +6,8 @@ Profiles `basalt-nvfp4-dq6k-{128k,256k}` and `basalt-nvfp4-dq6k-vision-{128k,256
 The server advertises the full profile id, e.g. `qwen3.8-flash-next-basalt-nvfp4-dq6k-vision-256k`, and answers
 requests that name another model. Measured 2027-01-01.
 
-[Basalt](https://github.com/jesdga95/basalt) 0.11.0 is the engine the DeepSeek-V4.1-Flash default already runs on
-(`vendor-basalt-0.11.0`, built as in the [DeepSeek README](../../../deepseek-v4.1-flash/README.md)); no separate build.
+[Basalt](https://github.com/jesdga95/basalt) 0.12.0 (since 2027-01-01; first measured on 0.11.0) is the engine the
+DeepSeek-V4.1-Flash default already runs on (`vendor-basalt-0.12.0`, built as in the [DeepSeek README](../../../deepseek-v4.1-flash/README.md)); no separate build.
 
 ## Pack
 
@@ -61,6 +61,16 @@ Logs: `logs/basalt-comparison/basalt-0.11.0-qwen38-nvfp4-dq6k-vision-256k-0101-5
 | TTFT 4K / 32K / 128K | 0.39 / 2.52 / 9.21 s | 0.39 / 2.55 / 9.32 s |
 | Cached prefix, 128K | 0.04 s | 0.04 s |
 | GPU mean in decode | 464 W | 475 W |
+
+Basalt 0.12.0 on the same evening, same settings (logs `basalt-0.12.0-qwen38-nvfp4-dq6k-vision-256k-0101-500w-{a,b}.txt`):
+level with 0.11.0.
+
+| | 0.12.0 run a | 0.12.0 run b |
+|---|---:|---:|
+| Prose / code / Slovak, tok/s | 399 / 523 / 311 | 397 / 522 / 310 |
+| Cold prefill 4K / 32K / 128K, tok/s | 9,884 / 12,544 / 13,884 | 9,614 / 12,347 / 13,715 |
+| TTFT 4K / 32K / 128K | 0.41 / 2.54 / 9.18 s | 0.42 / 2.58 / 9.29 s |
+| Load | 16 s | 15 s |
 
 MTP acceptance in the server log: 78 % on code, 67 % on prose, 59 % on Slovak. The SGLang NVFP4 profiles measured
 200–260 tok/s and TTFT 2.45–2.9 / 9.7–10.7 s at 32K / 128K in 2026-09 (their checkpoint is no longer on disk, so no

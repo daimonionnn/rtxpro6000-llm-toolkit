@@ -19,8 +19,8 @@ Strata — and llama.cpp, ik_llama.cpp, Xolotl, Strata's DeepSeek engine and Bas
 
 The default profile, since 2026-12-29, is **DeepSeek-V4.1-Flash-1214 on Basalt with a UD-Q2_K_XL pack**
 (`deepseek-v4.1-flash-basalt-1214-ud-q2kxl-vision-256k`), launched by `scripts/start.sh`. It runs the
-December checkpoint with Unsloth's UD-Q2_K_XL experts, converted to a Basalt pack here. On Basalt 0.11.0
-it does 136 prose / 146 code / 98 Slovak tok/s and ~5,800 tok/s cold prefill at 30K (7,700 at 111K),
+December checkpoint with Unsloth's UD-Q2_K_XL experts, converted to a Basalt pack here. On Basalt 0.12.0
+it does 136 prose / 146 code / 98 Slovak tok/s and ~6,100 tok/s cold prefill at 30K (8,100 at 111K),
 with image input, a 262,144-token context and about 120 GiB of RAM. Speed and quality are level with
 the 1017 pack within the noise: GSM8K 97.3 %, HumanEval+ 0.915, MBPP+ 0.796, and Slovak three points
 lower on one blind sheet ([details](deepseek-v4.1-flash/README.md#ud-q2_k_xl-1214-pack-2026-12-29)).
@@ -88,7 +88,7 @@ details are with each model: [Qwen3.8-Flash-Next](qwen3.8-flash-next/docs/result
   download it again to run this profile ([Setup](deepseek-v4.1-flash/README.md#setup-2)).
 - **The fastest: Qwen3.8-Flash-Next on Basalt** (`qwen3.8-flash-next-basalt-nvfp4-dq6k-vision-256k`, since
   2027-01-01; also at 128K and text-only). The official NVFP4-DQ6_K pack (NVIDIA's NVFP4 experts, Q6_K dense) on
-  the same Basalt 0.11.0 build as DeepSeek: 397 tok/s on prose, 522 on code and 308 in Slovak with MTP, 2.5 s to
+  the same Basalt 0.12.0 build as DeepSeek: 397 tok/s on prose, 522 on code and 308 in Slovak with MTP, 2.5 s to
   the first token at 32K and 9.3 s at 128K, images, 256K context; every expert fits on the card, ~23 GiB of RAM,
   loads in 15 s. No scored quality run yet ([details](qwen3.8-flash-next/docs/profiles/basalt-nvfp4-dq6k.md)).
 - **Qwen3.8-Flash-Next on Strata**
@@ -157,7 +157,7 @@ about twice the 2-bit Strata profile and four times UD-Q8_K_XL).
 Its web page at `http://HOST:8090/` shows decode and prefill rates, expert placement, the GPU,
 CPU and RAM; it has no chat (use the toolkit's chat UI). Its API request monitor
 (`/api-monitor`, the last 100 prompts and answers) is always on and readable from the LAN;
-[a patch](deepseek-v4.1-flash/basalt/api-monitor-opt-in.patch) makes it opt-in but is not applied yet. It is built in `vendor-basalt-0.11.0/` (git-ignored; since 2026-12-28, prompts 5–9 % faster than 0.7.2, [measured](deepseek-v4.1-flash/README.md#basalt-0110-against-072-2026-12-28); the 0.6.0 build stays in `vendor-basalt/`). Setup and
+[a patch](deepseek-v4.1-flash/basalt/api-monitor-opt-in.patch) makes it opt-in but is not applied yet. It is built in `vendor-basalt-0.12.0/` (git-ignored; since 2027-01-01, DeepSeek prompts 5–8 % faster than 0.11.0, [measured](deepseek-v4.1-flash/README.md#basalt-0120-against-0110-2027-01-01); 0.11.0 stays in `vendor-basalt-0.11.0/` and 0.6.0 in `vendor-basalt/`). Setup and
 measurements: [DeepSeek on Basalt](deepseek-v4.1-flash/README.md#basalt-ud-iq2_xxs). An
 uncensored copy of the pack (refusal direction removed, not yet measured here; deleted here on 2026-12-29
 together with the official UD-IQ2_XXS pack, so both need downloading again) has its own four
@@ -197,10 +197,10 @@ and `-512k` = 524,288 tokens. They describe the launch defaults; explicit
 | `start-qwen3.8-flash-next-vllm-awq-w4a16-g32-uncensored-256k.sh` | vLLM, official image + FP8 PLE patch, leoncca's uncensored AWQ W4A16 group 32 |
 | `start-qwen3.8-flash-next-exllamav3-exl3-5.05bpw-256k.sh` | ExLlamaV3 via TabbyAPI, EXL3 5.05 bpw, n-gram table in RAM, MTP |
 | `start-qwen3.8-flash-next-vllm-fp8-offload-256k.sh` | vLLM, official image, official FP8, 50 GiB of experts and the PLE table in RAM |
-| [start-qwen3.8-flash-next-basalt-nvfp4-dq6k-128k.sh](scripts/start-qwen3.8-flash-next-basalt-nvfp4-dq6k-128k.sh) | Basalt 0.11.0, official NVFP4-DQ6_K pack, MTP, 128K context |
-| [start-qwen3.8-flash-next-basalt-nvfp4-dq6k-256k.sh](scripts/start-qwen3.8-flash-next-basalt-nvfp4-dq6k-256k.sh) | Basalt 0.11.0, official NVFP4-DQ6_K pack, MTP, 256K context |
-| [start-qwen3.8-flash-next-basalt-nvfp4-dq6k-vision-128k.sh](scripts/start-qwen3.8-flash-next-basalt-nvfp4-dq6k-vision-128k.sh) | Basalt 0.11.0, official NVFP4-DQ6_K pack, MTP, image input, 128K context |
-| [start-qwen3.8-flash-next-basalt-nvfp4-dq6k-vision-256k.sh](scripts/start-qwen3.8-flash-next-basalt-nvfp4-dq6k-vision-256k.sh) | Basalt 0.11.0, official NVFP4-DQ6_K pack, MTP, image input, 256K context |
+| [start-qwen3.8-flash-next-basalt-nvfp4-dq6k-128k.sh](scripts/start-qwen3.8-flash-next-basalt-nvfp4-dq6k-128k.sh) | Basalt 0.12.0, official NVFP4-DQ6_K pack, MTP, 128K context |
+| [start-qwen3.8-flash-next-basalt-nvfp4-dq6k-256k.sh](scripts/start-qwen3.8-flash-next-basalt-nvfp4-dq6k-256k.sh) | Basalt 0.12.0, official NVFP4-DQ6_K pack, MTP, 256K context |
+| [start-qwen3.8-flash-next-basalt-nvfp4-dq6k-vision-128k.sh](scripts/start-qwen3.8-flash-next-basalt-nvfp4-dq6k-vision-128k.sh) | Basalt 0.12.0, official NVFP4-DQ6_K pack, MTP, image input, 128K context |
+| [start-qwen3.8-flash-next-basalt-nvfp4-dq6k-vision-256k.sh](scripts/start-qwen3.8-flash-next-basalt-nvfp4-dq6k-vision-256k.sh) | Basalt 0.12.0, official NVFP4-DQ6_K pack, MTP, image input, 256K context |
 | [start-qwen3.8-flash-next-strata-q8-128k.sh](scripts/start-qwen3.8-flash-next-strata-q8-128k.sh) | Strata Q8_0, native engine, MTP, 128K context; foreground |
 | [start-qwen3.8-flash-next-strata-q6-128k.sh](scripts/start-qwen3.8-flash-next-strata-q6-128k.sh) | Strata Q6_K/Q8_0, MTP, 128K context; foreground |
 | [start-qwen3.8-flash-next-strata-q8-256k.sh](scripts/start-qwen3.8-flash-next-strata-q8-256k.sh) | Strata Q8_0, MTP, 256K context; foreground |

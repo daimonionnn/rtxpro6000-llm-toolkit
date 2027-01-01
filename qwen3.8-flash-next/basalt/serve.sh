@@ -14,7 +14,7 @@
 #
 # Environment (all optional):
 #   MODEL_DIR     folder with the .basalt pack (default ../../models/Qwen3.8-Flash-Next-Basalt)
-#   BASALT_DIR    Basalt checkout with bin/basalt and .venv/ (default ../../vendor-basalt-0.11.0)
+#   BASALT_DIR    Basalt checkout with bin/basalt and .venv/ (default ../../vendor-basalt-0.12.0; 0.11.0 is the fallback)
 #   HOST PORT     bind address and port (default 127.0.0.1 8090)
 #   CTX           context tokens: 131072 (default) or 262144; the profile id ends in -128k / -256k
 #   KV            KV cache: fp16 (default, Basalt's default for this model), int8, k8v4, nvfp4
@@ -36,7 +36,7 @@ SPEC="${SPEC:-}"
 CPUSET="${CPUSET-0-3,8-23}"
 POOL_WORKERS="${POOL_WORKERS-19}"
 [ "$CPUSET" = all ] && CPUSET=""
-BASALT_DIR="${BASALT_DIR:-$ROOT/vendor-basalt-0.11.0}"
+BASALT_DIR="${BASALT_DIR:-$ROOT/vendor-basalt-0.12.0}"
 mkdir -p "$ROOT/logs"
 
 case "${VARIANT%-vision}" in

@@ -58,7 +58,7 @@ filename convention.
 | [`sglang-nvfp4-ram-official`](docs/profiles/sglang-nvfp4-ram-official.md) | SGLang, official image | NVFP4 W4A4 | pinned RAM | 262,144 | 258–260 | ~65 GB |
 | [`sglang-nvfp4-ram-pennyroyal`](docs/profiles/sglang-nvfp4-ram-pennyroyal.md) | SGLang fork, native | NVFP4 W4A4 | pinned RAM | **524,288** | 235–254 | ~65 GB |
 | [`sglang-nvfp4-ram-official-abliterated`](docs/profiles/sglang-nvfp4-ram-official-abliterated.md) | SGLang, official image | NVFP4 W4A4, abliterated | pinned RAM | 262,144 | 200–216 | ~65 GB |
-| [`basalt-nvfp4-dq6k-vision-256k`](docs/profiles/basalt-nvfp4-dq6k.md) (also 128K, text-only) | Basalt 0.11.0, native | NVFP4 experts, Q6_K dense, MTP | pinned RAM | 262,144 | **397 prose, 522 code, 308 Slovak** | ~23 GiB |
+| [`basalt-nvfp4-dq6k-vision-256k`](docs/profiles/basalt-nvfp4-dq6k.md) (also 128K, text-only) | Basalt 0.12.0, native | NVFP4 experts, Q6_K dense, MTP | pinned RAM | 262,144 | **397 prose, 522 code, 308 Slovak** | ~23 GiB |
 | [`vllm-awq-w4a16`](docs/profiles/vllm-awq-w4a16.md) | vLLM preview image | INT4 W4A16 g128 | RAM | 262,144 | 102–103 | ~115 GB |
 | [`vllm-awq-w4a16-g32`](docs/profiles/vllm-awq-w4a16-g32.md) | vLLM preview image | INT4 W4A16 g32 | RAM | 262,144 | 110 | ~115 GB |
 | [`vllm-awq-w4a16-g32-uncensored`](docs/profiles/vllm-awq-w4a16-g32-uncensored.md) | vLLM preview image + PLE patch | INT4 AWQ g32, uncensored | RAM, FP8 | 262,144 | 110 | ~50 GB (est.) |

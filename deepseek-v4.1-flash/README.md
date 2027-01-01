@@ -10,9 +10,9 @@ read the Engram from the SSD.
 
 **The project default is `deepseek-v4.1-flash-basalt-1214-ud-q2kxl-vision-256k`**
 (`scripts/start.sh`, also the boot service; since 2026-12-29, again since 2027-01-01). It runs the December
-checkpoint, DeepSeek-V4.1-Flash-1214, on [Basalt](#basalt-ud-iq2_xxs) 0.11.0 with a
+checkpoint, DeepSeek-V4.1-Flash-1214, on [Basalt](#basalt-ud-iq2_xxs) 0.12.0 (since 2027-01-01) with a
 [UD-Q2_K_XL pack](#ud-q2_k_xl-1214-pack-2026-12-29) converted here from Unsloth's GGUF: 136 prose / 146 code /
-98 Slovak tok/s, ~5,800 tok/s prefill at 30K, every expert in VRAM or RAM (107.5 GiB of them in RAM), images,
+98 Slovak tok/s, ~6,100 tok/s prefill at 30K ([0.12.0](#basalt-0120-against-0110-2027-01-01)), every expert in VRAM or RAM (107.5 GiB of them in RAM), images,
 256K. Its quality is level with the 1017 pack within the noise.
 
 From 2026-12-30 to 2027-01-01 the official [UD-IQ1_M pack](#ud-iq1_m-1214-pack-2026-12-29)
@@ -29,7 +29,7 @@ HOST=0.0.0.0 scripts/start-deepseek-v4.1-flash-basalt-1214-ud-q2kxl-vision-256k.
 
 | Profile | Engine | Experts | Decode | Slovak blind score |
 |---|---|---|---:|---:|
-| **`deepseek-v4.1-flash-basalt-1214-ud-q2kxl-vision-256k`** (the project default; + `-vision-128k`, `-128k`, `-256k`) | Basalt 0.11.0 | 1214 checkpoint, Unsloth UD-Q2_K_XL (pack converted here) | **136–146 tok/s** with DSpark (Slovak ~98) ([1214](#ud-q2_k_xl-1214-pack-2026-12-29)) | 71.3⁹ |
+| **`deepseek-v4.1-flash-basalt-1214-ud-q2kxl-vision-256k`** (the project default; + `-vision-128k`, `-128k`, `-256k`) | Basalt 0.12.0 (measured on 0.11.0) | 1214 checkpoint, Unsloth UD-Q2_K_XL (pack converted here) | **136–146 tok/s** with DSpark (Slovak ~98) ([1214](#ud-q2_k_xl-1214-pack-2026-12-29)) | 71.3⁹ |
 | `deepseek-v4.1-flash-basalt-1214-ud-iq1m-vision-256k` (the default on trial 2026-12-30..2027-01-01; + `-vision-128k`, `-128k`, `-256k`) | Basalt 0.11.0 | 1214 checkpoint, Unsloth UD-IQ1_M (official Basalt pack) | **199–212 tok/s** with DSpark (Slovak ~122) ([UD-IQ1_M](#ud-iq1_m-1214-pack-2026-12-29)) | 67.2¹¹ |
 | `deepseek-v4.1-flash-basalt-ud-q2kxl-vision-256k` (the default 2026-12-11..12-28; + `-vision-128k`, `-128k`, `-256k`) | Basalt 0.11.0 | Unsloth UD-Q2_K_XL (pack converted here) | **137–149 tok/s** with DSpark (Slovak ~99) ([UD-Q2_K_XL](#ud-q2_k_xl-pack-2026-12-10)) | 76.8⁸ |
 | `deepseek-v4.1-flash-basalt-ud-iq2xxs-vision-256k`¹⁰ (the default until 2026-12-10; + `-vision-128k`, `-128k`, `-256k`) | Basalt 0.11.0 (measured on 0.7.2) | Unsloth UD-IQ2_XXS (official Basalt pack) | **130–172 tok/s** with DSpark (Slovak ~90) | 83.0⁶ |
@@ -737,7 +737,7 @@ API key, and with `HOST=0.0.0.0`, anyone on the network can read it. It costs no
 makes it opt-in (`BASALT_API_MONITOR=1`, 404 otherwise), as Strata's `API_MONITOR`; it is **not
 applied yet**: `git -C vendor-basalt-0.11.0 apply ../deepseek-v4.1-flash/basalt/api-monitor-opt-in.patch` (rebuilt for 0.11.0,
 where the console and `/api-monitor` share one page, so the patch turns off only the data at `/api/monitor`),
-then restart the server.
+then restart the server. It does not apply to 0.12.0 (`serve/handler.py` changed) and would need rebuilding.
 
 The vision profiles use `--vision dynamic`: the encoder runs inside the engine and holds no
 VRAM at rest (a picture borrows expert slots and gives them back), so they cost nothing
@@ -778,6 +778,31 @@ expert tier of 83.3 GiB (219 of 384 experts per layer, 57 %) and 146 GiB of expe
 page-locked RAM. The Engram is read from the pack by row (`--ple-io direct`). With the
 server loaded `free` shows 163 GiB in use (Strata: 233 GiB for UD-Q8_K_XL, 143 GiB for
 IQ2_XS). It loads in 35–46 s.
+
+### Basalt 0.12.0 against 0.11.0 (2027-01-01)
+
+Basalt 0.12.0 (2026-12-28; for DeepSeek an INT8 tensor-core prompt kernel for the IQ and Q2_K experts, a CPU prompt
+share that follows measured speed, experts from the file read around the page cache, and a fix for an interrupted
+prompt read continued for a different prompt) against 0.11.0 with the default 1214 UD-Q2_K_XL pack, same config,
+fresh starts, vision 128K, 4 P + 16 E cores, 500 W, `balanced` power profile, two runs each. Built with `-j 16` in
+1 min 23 s without a fault.
+
+| Basalt | Prose | Python | Slovak | Prefill 3.8K / 30K / 111K | TTFT at 111K | Load |
+|---|---:|---:|---:|---:|---:|---:|
+| 0.11.0 (`14a54d72`) | 134 / 131 | 145 / 143 | 96 / 93 | 2,641 / 5,831 / 7,711 tok/s | 14.4 s | 35 s |
+| **0.12.0** (`09a63c28`) | 130 / 126 | 146 / 141 | 98 / 97 | **2,854 / 6,103 / 8,101 tok/s** | **13.7 s** | 35 s |
+| change | about −3 % | 0 % | about +3 % | **+8 / +5 / +5 %** | **−0.7 s** | |
+
+- Prompts read 5–8 % faster; decode is level within the spread of single runs (prose 123–132, code 128–148 tok/s on
+  0.11.0 the same evening).
+- Qwen3.8-Flash-Next on the same two builds is level: 398 / 523 / 310 tok/s and TTFT 2.6 / 9.2 s at 32K / 128K
+  ([Qwen3.8 on Basalt](../qwen3.8-flash-next/docs/profiles/basalt-nvfp4-dq6k.md#speed)).
+- 0.12.0 changes no flag or config key the profiles use; the `pool-workers` value is set, so the new worker-count
+  choice does not apply. Greedy wording can differ from 0.11.0 (changed kernels). No scored quality rerun.
+- The profiles use 0.12.0 since 2027-01-01; the 0.11.0 build stays in `vendor-basalt-0.11.0` (`BASALT_DIR`).
+  A 0.11.0 control run that an agent's requests reached mid-run is kept as `...-c-foreign-traffic.txt` and not
+  counted. Logs `logs/basalt-comparison/basalt-{0.11.0,0.12.0}-1214-ud-q2kxl-0101-500w-*.txt`,
+  `logs/basalt-0.12.0-build.log`.
 
 ### Basalt 0.11.0 against 0.7.2 (2026-12-28)
 
@@ -1056,14 +1081,15 @@ Sheet, key and grades: `logs/language-samples/sk/blind-20261129-003628{,-key,-gr
 ### Setup
 
 ```bash
-# in the toolkit root, git-ignored; serve.sh reads vendor-basalt-0.11.0 (or set BASALT_DIR)
-git clone --branch v0.11.0 https://github.com/jesdga95/basalt vendor-basalt-0.11.0
-cd vendor-basalt-0.11.0
+# in the toolkit root, git-ignored; serve.sh reads vendor-basalt-0.12.0 (or set BASALT_DIR)
+git clone --branch v0.12.0 https://github.com/jesdga95/basalt vendor-basalt-0.12.0
+cd vendor-basalt-0.12.0
 # CUDA 13 (13.0 or newer), GCC 13+, Ninja and uv. The build links the CUDA runtime statically and
-# creates .venv itself (uv sync --locked). Two models only, to save build time (~4 min at -j 8).
+# creates .venv itself (uv sync --locked). Two models only, to save build time (~4 min at -j 8, 0.12.0 in
+# 1.4 min at -j 16). qwen4exp is the Qwen3.8-Flash-Next engine, deepseek41 DeepSeek.
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCUDAToolkit_ROOT=/usr/local/cuda-13.3 \
   -DCMAKE_CUDA_COMPILER=/usr/local/cuda-13.3/bin/nvcc "-DBASALT_MODELS=qwen4exp;deepseek41"
-cmake --build build -j 8          # -j 16 crashed the machine once during this build, see below
+cmake --build build -j 8          # -j 16 crashed the machine once (2026-11-28), see below; 0.12.0 built fine at -j 16
 bin/basalt doctor                 # checks the driver, cuBLAS, RAM and the Python environment
 cd ..
 # the default UD-Q2_K_XL packs (1214 and 1017) are converted here, see the UD-Q2_K_XL sections
@@ -1083,10 +1109,11 @@ hf download klee100/DeepSeek-V4.1-Flash-1017-Uncensored-Basalt \
   --local-dir models/DeepSeek-V4.1-Flash-1017-Uncensored-Basalt
 ```
 
-Tested at Basalt v0.11.0 (`14a54d72`) since 2026-12-28, v0.7.2 (`c696074a`) from 2026-12-10, before that at `76c3722c` (v0.6.0-50). On 2026-11-28 the first build with `-j 16` (beside a
+Tested at Basalt v0.12.0 (`09a63c28`) since 2027-01-01, v0.11.0 (`14a54d72`) from 2026-12-28, v0.7.2 (`c696074a`) from 2026-12-10, before that at `76c3722c` (v0.6.0-50). On 2026-11-28 the first build with `-j 16` (beside a
 running Strata server) ended in a kernel oops (`psi_task_change`), shortly after `cudafe++`
 segfaulted and Chrome hit an invalid opcode. Three unrelated faults under full load point
-at RAM or CPU stability rather than at Basalt; see the memtest item in [TODO](#todo).
+at RAM or CPU stability rather than at Basalt; see the memtest item in [TODO](#todo). The 0.12.0 build at `-j 16` (2027-01-01, no other
+load) finished without a fault.
 
 GSM8K, MMLU-Pro and HumanEval+: see [Quality checks](#quality-checks-ud-q8_k_xl-on-strata)
 (295 / 501 / 0.884, level with UD-Q8_K_XL).
