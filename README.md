@@ -97,7 +97,7 @@ details are with each model: [Qwen3.8-Flash-Next](qwen3.8-flash-next/docs/result
   Slovak with MTP, about 6,400 tok/s cold prefill at 32–120K and a full ~233K prompt in
   38 s, image input, 256K context. GSM8K 97.0 %, MMLU-Pro 78.5 %, HumanEval+ 0.951 (measured on Strata
   0.1.41). It needs about 37 GiB of RAM beside the card and suits agents that make
-  many calls.
+  many calls. Its Q8_0 GGUF was deleted on 2027-01-01 (download it again to run it).
 - **DeepSeek-V4.1-Flash on Strata** (history: Strata froze its DeepSeek engine on 2026-11-11 and
   both checkpoints are off the disk), two profiles. `deepseek-v4.1-flash-strata-ud-q8kxl-128k`
   runs the experts as DeepSeek released them (MXFP4) and writes the best Slovak measured

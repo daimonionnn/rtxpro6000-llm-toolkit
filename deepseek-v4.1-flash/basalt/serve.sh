@@ -12,6 +12,13 @@
 #                                 the same conversion from Unsloth's DeepSeek-V4.1-Flash-1214 GGUF (the December checkpoint)
 #   ./serve.sh 1214-ud-iq1m[-vision]
 #                                 Basalt's official 1214 UD-IQ1_M pack (260 GB, IQ4_NL Engram)
+#   ./serve.sh 1214-abl-mix256g[-vision]
+#                                 disillusioned's abliterated 1214 Mix-256G pack (347 GB, OrcaRouter's abliterated
+#                                 GGUF: IQ2_S/IQ3_XXS/IQ3_S/MXFP4 experts, IQ4_NL Engram); DSpark and vision added here;
+#                                 deleted 2027-01-02
+#   ./serve.sh 1214-abl-ud-q2kxl[-vision]
+#                                 huihui-ai's abliterated 1214 UD-Q2_K_XL (344 GB, converted here): Unsloth's quant
+#                                 with layers 8-28 edited, experts untouched
 #   ./serve.sh nvfp4[-vision]     the official NVFP4 pack (428 GB): NVIDIA's NVFP4 experts (about the release's own
 #                                 4-bit precision), Q8_0 projections, MXFP4 Engram; needs most of the RAM
 #   ./serve.sh uncensored-ud-iq2xxs[-vision]
@@ -42,7 +49,7 @@
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$HERE/../.." && pwd)"
-VARIANT="${1:?usage: serve.sh [uncensored-]ud-iq2xxs[-vision] | [1214-]ud-q2kxl[-vision] | 1214-ud-iq1m[-vision] | nvfp4[-vision]}"
+VARIANT="${1:?usage: serve.sh [uncensored-]ud-iq2xxs[-vision] | [1214-]ud-q2kxl[-vision] | 1214-ud-iq1m[-vision] | 1214-abl-mix256g[-vision] | 1214-abl-ud-q2kxl[-vision] | nvfp4[-vision]}"
 STATE_DIR="$ROOT/deepseek-v4.1-flash/native"   # one pid file for every DeepSeek profile (stop.sh, status.sh)
 PIDFILE="$STATE_DIR/server.pid"
 STATE="$STATE_DIR/server.profile"
@@ -66,11 +73,15 @@ case "${VARIANT%-vision}" in
     PACK="${MODEL_DIR:-$ROOT/models/DeepSeek-V4.1-Flash-1214-Basalt}/DeepSeek-V4.1-Flash-1214-UD-Q2_K_XL.basalt" ;;
   1214-ud-iq1m)
     PACK="${MODEL_DIR:-$ROOT/models/DeepSeek-V4.1-Flash-1214-Basalt}/DeepSeek-V4.1-Flash-1214-UD-IQ1_M.basalt" ;;
+  1214-abl-mix256g)
+    PACK="${MODEL_DIR:-$ROOT/models/DeepSeek-V4.1-Flash-1214-Abliterated-Basalt}/DeepSeek-V4.1-Flash-1214-abliterated-Mix-256G.basalt" ;;
+  1214-abl-ud-q2kxl)
+    PACK="${MODEL_DIR:-$ROOT/models/DeepSeek-V4.1-Flash-1214-Abliterated-Basalt}/Huihui-DeepSeek-V4.1-Flash-1214-abliterated-UD-Q2_K_XL.basalt" ;;
   nvfp4)
     PACK="${MODEL_DIR:-$ROOT/models/DeepSeek-V4.1-Flash-1017-Basalt}/DeepSeek-V4.1-Flash-1017-NVFP4.basalt" ;;
   uncensored-ud-iq2xxs)
     PACK="${MODEL_DIR:-$ROOT/models/DeepSeek-V4.1-Flash-1017-Uncensored-Basalt}/DeepSeek-V4.1-Flash-1017-Uncensored-UD-IQ2_XXS.basalt" ;;
-  *) echo "unknown variant $VARIANT (ud-iq2xxs, ud-q2kxl, 1214-ud-q2kxl, 1214-ud-iq1m, uncensored-ud-iq2xxs, nvfp4, each also with -vision)" >&2; exit 2 ;;
+  *) echo "unknown variant $VARIANT (ud-iq2xxs, ud-q2kxl, 1214-ud-q2kxl, 1214-ud-iq1m, 1214-abl-mix256g, 1214-abl-ud-q2kxl, uncensored-ud-iq2xxs, nvfp4, each also with -vision)" >&2; exit 2 ;;
 esac
 PROFILE=deepseek-v4.1-flash-basalt-$VARIANT
 case "$CTX" in

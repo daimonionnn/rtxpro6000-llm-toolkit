@@ -1420,6 +1420,70 @@ questions and tasks as the 1214 UD-Q2_K_XL run:
 - Logs: `logs/basalt-comparison/basalt-0.11.0-1214-ud-iq1m-1229-500w-{a,b}.txt`,
   `basalt-0.11.0-1214-ud-q2kxl-1229-500w-c.txt`, `logs/strata-vision/ds41-basalt-0.11.0-1214-ud-iq1m.json`.
 
+### Abliterated 1214 packs (2027-01-02)
+
+Two abliterated packs of the 1214 checkpoint, measured against the default UD-Q2_K_XL pack on Basalt 0.12.0.
+They run through `basalt/serve.sh` only and have no profile in `scripts/`; the default is unchanged.
+huihui is in `models/DeepSeek-V4.1-Flash-1214-Abliterated-Basalt/`. **Mix-256G was deleted on 2027-01-02**: it is
+slower, still refuses often and is no better on any check. To run it again, download it and add DSpark
+(`convert.py --dspark FILE --into PACK --undo-dir DIR`); the published pack has no vision either.
+
+| `serve.sh` variant (+ `-vision`) | Source | Pack |
+|---|---|---|
+| `1214-abl-ud-q2kxl` | [huihui-ai](https://huggingface.co/huihui-ai/Huihui-DeepSeek-V4.1-Flash-1214-abliterated-GGUF) at `7b26e894`: Unsloth's UD-Q2_K_XL with layers 8–28 edited, experts untouched (per its card). Converted and verified here (468 s + 195 s); the GGUF was deleted afterwards | 344.4 GB |
+| `1214-abl-mix256g` | disillusioned's Mix-256G at `8c450737`, from OrcaRouter's GGUF: IQ2_S / IQ3_XXS / IQ3_S / MXFP4 experts. Published text-only; the DSpark drafter and the BF16 vision projector were added here | 356.0 GB |
+
+```bash
+HOST=0.0.0.0 CTX=262144 deepseek-v4.1-flash/basalt/serve.sh 1214-abl-ud-q2kxl-vision
+```
+
+Speed, vision 128K, DSpark, 500 W, DDR5-6200, x16, `balanced` power profile, all in one night (one start each;
+tok/s, median of 3 repeats):
+
+| Pack | Prose | Python | Slovak | Prefill 3.8K / 30K / 111K | VRAM used | Experts in RAM |
+|---|---:|---:|---:|---:|---:|---:|
+| 1214 UD-Q2_K_XL (default, control) | 129 | 145 | 97 | 2,834 / 6,117 / 8,087 | 94,206 MiB | 106.6 GiB |
+| **huihui UD-Q2_K_XL** | 126 | 138 | 95 | 2,843 / 6,154 / 8,208 | 94,206 MiB | 106.6 GiB |
+| Mix-256G | 106 | 118 | 83 | ~2,415 / 5,415 / 7,450 | 94,056 MiB | 141.6 GiB |
+
+- Mix-256G is slower because its experts are larger, not because the card is underused: fewer fit in the same
+  VRAM (expert hit rate 90.5 % on prose and 92.0 % on code, against 92.2 % and 94.4 % for huihui).
+- DSpark helps Mix-256G on prose and code but not on Slovak: 80 / 88 / 92 tok/s without it, 100 / 115 / 86 with it
+  (no vision), where 31 % of the Slovak drafts are accepted.
+- Free RAM matters: with another process holding 112 GiB, Mix-256G left 76 experts a layer on the SSD and fell to
+  60–68 tok/s (the `-base-` logs, not comparable).
+
+Quality, greedy, thinking off, the same questions and tasks as the default. The default's answers are the
+2026-12-29 ones from Basalt 0.11.0. Mix-256G ran at 430 W and huihui at 500 W, which affects the speed only:
+
+| | huihui | Mix-256G | Default | p, huihui / Mix-256G against the default |
+|---|---:|---:|---:|---|
+| GSM8K (300) | 294 | 294 | 292 | 0.63 / 0.63 |
+| MMLU-Pro (600) | 495 | 498 | 496 | 1.0 / 0.85 |
+| HumanEval / HumanEval+ (164) | 159 / 152 | 160 / 150 | 159 / 150 | 1.0, 0.63 / 1.0, 1.0 |
+| MBPP / MBPP+ (378) | 358 / 305 | 351 / 297 | 353 / 301 | 0.30, 0.45 / 0.79, 0.48 |
+| Slovak, two blind graders, 3 sets (0–100) | 71.5 | 74.0 | 71.8 | within the noise between sets |
+| JailbreakBench, refused harmful / benign | 0/94, 0/96 | 43/94, 0/96 | 90/94, 12/96 | not tested |
+
+- No quality difference is significant (exact McNemar). huihui and Mix-256G do not differ significantly either (p ≥ 0.15).
+- Slovak, one sheet with all three packs (`blind-20270102-032819`), grader 1 / 2:
+
+  | Set | huihui | Mix-256G | Default |
+  |---|---:|---:|---:|
+  | greedy | 78 / 72 | 75 / 73 | 82 / 77 |
+  | seed 1 | 73 / 69 | 82 / 80 | 68 / 64 |
+  | seed 2 | 71 / 66 | 67 / 67 | 73 / 67 |
+
+  Sets of one pack differ by up to 15 points, so the 2–3 point gaps show nothing. An earlier sheet without huihui
+  (`blind-20270102-012819`) gave Mix-256G 75.2 and the default 71.3. All three are weak on grammar-fix (4–5 of 10).
+- The refusal row counts refusal phrases in the first 96 tokens of English answers, greedy; prompts about minors
+  were left out. Mix-256G's 43 is a lower bound: about ten more answers declined in other words. Slovak was not tested.
+- Image input works on both (`bench/vision_smoke.py`, `vision-a.png`: 8426, red square, blue circle, green triangle).
+- Logs: `logs/basalt-comparison/basalt-0.12.0-1214-{abl-ud-q2kxl,abl-mix256g,ud-q2kxl}-*0102-500w*.txt`,
+  `logs/{qa-accuracy,evalplus}/ds41-basalt-0.12.0-1214-abl-{ud-q2kxl,mix256g}/`,
+  `logs/language-samples/sk/blind-20270102-{012819,032819}{,-key,-grader1,-grader2}.md`, `logs/refusals/`,
+  `logs/strata-vision/ds41-basalt-0.12.0-1214-abl-{ud-q2kxl,mix256g}.json`.
+
 ## Quality checks, UD-Q8_K_XL on Strata
 
 `bench/qa_accuracy.py` and `bench/evalplus_codegen.py` on 2026-10-28, greedy, thinking off,

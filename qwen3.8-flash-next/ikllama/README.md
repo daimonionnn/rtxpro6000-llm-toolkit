@@ -9,7 +9,8 @@ like for every other engine.
 
 They load the same Q8_0 GGUF as the Strata Q8 profiles
 (`~/.lmstudio/models/lmstudio-community/Qwen3.8-Flash-Next-GGUF/`), so they are the
-reference for checking Strata's numerics: same weights, independent kernels.
+reference for checking Strata's numerics: same weights, independent kernels. That GGUF was
+deleted on 2027-01-01; download it again to run these profiles.
 
 | Profile id | ik-llama-toolkit profile | Notes |
 |---|---|---|

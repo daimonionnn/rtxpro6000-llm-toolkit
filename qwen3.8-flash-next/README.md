@@ -13,6 +13,11 @@ Checkpoints under `models/` at the toolkit root are shared by the profiles that
 use them. Strata Q8 reuses the existing GGUF in the user's LM Studio model
 directory; `--model` can point its launcher at another location.
 
+**On disk since 2027-01-01: only the Basalt pack.** The lmstudio-community Q8_0 GGUF (Strata Q8 and ik_llama.cpp
+profiles, and LM Studio) and windowsxp811203's abliterated Q8_0 (Strata abliterated profiles) were deleted on
+2027-01-01 to make room; the other checkpoints below were deleted earlier. Their profiles and results stay; download
+a checkpoint again ([setup](docs/setup.md)) to run them.
+
 | Checkpoint | Routed experts | Rest | PLE table | Size | Profiles |
 |---|---|---|---|---|---|
 | [RadixArk/Qwen3.8-Flash-Next-NVFP4](https://huggingface.co/RadixArk/Qwen3.8-Flash-Next-NVFP4) @ `7b719225242a` | NVFP4 W4A4, 4.50 bits | BF16 | FP8 | 125.9 GiB | `sglang-nvfp4-*` |
@@ -152,6 +157,16 @@ prompt differ from the short decode tests. Actual long prompts contain about
 [Full timings and memory](strata/COMPARISON.md#256k-context-profiles).
 
 ## TODO
+
+### Basalt
+
+- [ ] Try klee100's abliterated pack
+      [klee100/Qwen3.8-Flash-Next-Uncensored-Basalt](https://huggingface.co/klee100/Qwen3.8-Flash-Next-Uncensored-Basalt),
+      file `Qwen3.8-FN-Uncensored-NVFP4-DQ6_K.basalt` (131.7 GB): a drop-in copy of the official NVFP4-DQ6_K pack with
+      orcarouter's refusal-direction edit (the residual writers, the experts and the n-gram table differ; MTP, vision and
+      tokenizer are the official ones byte for byte) and froggeric's chat template (default reasoning effort `medium`).
+      Add it as a `basalt` variant, then measure speed and EvalPlus against the official pack: dealignai's abliterated
+      NVFP4 lost 16 code tasks on SGLang (p = 0.02).
 
 ### Strata update
 

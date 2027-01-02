@@ -3,6 +3,10 @@
 Experimental native setup for the RTX PRO 6000 Blackwell 96 GB. It reuses the
 local lmstudio-community Q8_0 checkpoint and compares it with the published
 Q6_K/Q8_0 checkpoint.
+
+**No Strata checkpoint is on disk since 2027-01-01:** the Q8_0 GGUF (in LM Studio's model directory) and the
+abliterated Q8_0 were deleted then, the Q6_K set earlier. The profiles and measurements below stay; download the
+weights again to run them.
 The engine checkout lives at `../Strata`, outside this toolkit. All ten text/vision profiles
 are in the toolkit registry. Launchers run in the foreground; Ctrl+C or
 `scripts/stop.sh` stops them. Use `scripts/status.sh` from another terminal.
